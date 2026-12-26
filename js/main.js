@@ -1,0 +1,180 @@
+/* main.js: puts the page together */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), S = window.SITE, root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const Stone = window.Stone, DISP = "'Viaoda Libre',Italiana,Didot,serif";
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- one animation loop; things only run while they are on screen ---------- */
+  const live = new Set(); let prev = 0;
+  const frame = t => { const dt = Math.min(.05, (t - prev) / 1000 || .016); prev = t; for (const f of live) f(dt, t); requestAnimationFrame(frame); };
+  const during = (el, fn, margin = '80px') => { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? live.add(fn) : live.delete(fn)), { rootMargin: margin }); io.observe(el); };
+  const once = (el, fn, margin = '0px 0px -12% 0px') => { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); fn(); } }), { rootMargin: margin }); io.observe(el); };
+
+  /* ---------- language ---------- */
+  const EN = {}; let lang = 'en'; const onLang = [];
+  $$('[data-i]').forEach(e => EN[e.dataset.i] = e.innerHTML); $$('[data-p]').forEach(e => EN[e.dataset.p] = e.placeholder);
+  const T = (en, fr) => lang === 'fr' ? fr : en, L = v => Array.isArray(v) ? v[lang === 'fr' ? 1 : 0] : v;
+  const speak = l => {
+    lang = l; root.lang = l; store.set('es-lang', l); const D = l === 'fr' ? window.FR : EN;
+    $$('[data-i]').forEach(e => { if (D[e.dataset.i] != null) e.innerHTML = D[e.dataset.i]; }); $$('[data-p]').forEach(e => e.placeholder = D[e.dataset.p] ?? e.placeholder);
+    $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l)); onLang.forEach(f => f()); $$('h2.rise').forEach(words);
+  };
+  /* headlines are split into words so each one can rise into place */
+  const words = h => { h.innerHTML = h.textContent.trim().split(/\s+/).map((w, i) => `<span class="wd" style="--n:${i}"><i>${esc(w)}</i></span>`).join(' '); };
+  $$('[data-lang]').forEach(b => b.onclick = () => speak(b.dataset.lang));
+
+  const boot = () => {
+    let globe;
+    /* ---------- the stone: one choice colours the whole page ---------- */
+    const slabs = new Set(), after = [];
+    const setStone = (n, from, x, y) => {
+      Stone.now = n; root.dataset.stone = n; slabs.forEach(s => { s.to(n, ...(s === from ? [x, y] : [])); if (calm) { s.stone = n; s.want = null; s.draw(); } }); globe && globe.tone(n);
+      $$('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === n)); $('meta[name=theme-color]').content = Stone.tones[n][0]; after.forEach(f => f());
+    }, nextStone = (from, x, y) => setStone(Stone.names[(Stone.names.indexOf(Stone.now) + 1) % Stone.names.length], from, x, y);
+    /* start a slab: draw it while it is on screen, and let the pointer carry the light */
+    const slab = (canvas, opt, area = canvas) => { const s = new Stone(canvas, opt); if (!s.ok) return s; slabs.add(s); if (calm) { s.draw(); new ResizeObserver(() => s.draw()).observe(canvas); } else during(canvas, dt => s.draw(dt), '40px'); area.addEventListener('pointermove', e => { const b = canvas.getBoundingClientRect(); s.aim(e.clientX - b.left, e.clientY - b.top); if (calm) { s.px = s.tx; s.py = s.ty; s.draw(); } }, { passive: true }); area.addEventListener('pointerleave', () => s.near = 0); return s; };
+
+    const stage = $('.stage'), hero = slab($('#heroStone'), { seed: 21, first: innerWidth > 900 ? [0, .34, .2] : [0, .3, .16] }, $('.hold'));
+    if (!calm && scrollY < 40 && !location.hash) hero.open(); root.classList.add('ready');
+    const names = { malachite: ['Malachite', 'Malachite'], lapis: ['Lapis', 'Lapis'], garnet: ['Garnet', 'Grenat'], onyx: ['Onyx', 'Onyx'] }, tray0 = $('#picker div');
+    for (const n of Stone.names) { const b = document.createElement('button'), c = Stone.still(102, 102, { stone: n, seed: 5, zoom: .9, freq: 5, light: [-.3, .5] }) || Object.assign(document.createElement('i'), { style: `background:${Stone.tones[n][2]}` }); b.type = 'button'; b.dataset.s = n; b.setAttribute('aria-pressed', n === Stone.now); b.append(c); b.onclick = e => { e.stopPropagation(); const h = stage.getBoundingClientRect(), r = b.getBoundingClientRect(); setStone(n, hero, r.left + r.width / 2 - h.left, r.top + r.height / 2 - h.top); }; tray0.append(b); }
+    onLang.push(() => $$('#picker button').forEach(b => { b.title = L(names[b.dataset.s]); b.setAttribute('aria-label', L(names[b.dataset.s])); }));
+    stage.addEventListener('click', e => { if (e.target.closest('.picker')) return; const b = stage.getBoundingClientRect(); nextStone(hero, e.clientX - b.left, e.clientY - b.top); });
+
+    /* letters */
+    $$('.name>span').forEach((w, wi) => { w.innerHTML = [...w.textContent].map((c, i) => `<i style="--n:${i + wi * 4}">${c}</i>`).join(''); });
+    const D = k => (lang === 'fr' ? window.FR : EN)[k];
+
+    /* ---------- about ---------- */
+    /* the headline is cut from the same stone: the real text stays underneath for screen readers and as a fallback */
+    const two = $('#two'); let inlay;
+    const engrave = () => {
+      if (!inlay || !inlay.ok) return; const w = two.clientWidth, h = two.clientHeight, st = getComputedStyle(two), size = parseFloat(st.fontSize), font = `400 ${size}px ${DISP}`, box = two.getBoundingClientRect(), parts = $$('span', two).map(e => { const b = e.getBoundingClientRect(); return [e.textContent, b.left - box.left, b.top - box.top, b.height]; });
+      inlay.setMask(g => { g.font = font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const m = g.measureText('Shaped'), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent; for (const [t, x, y, H] of parts) g.fillText(t, x, y + (H - up - dn) / 2 + up); }, w, h, Math.max(5, size * .045)); if (calm) inlay.draw();
+    };
+    once(two, () => { inlay = slab($('#twoStone'), { mode: 1, seed: 40, first: [-.7, .3, .1], freq: 13, sharp: 2 }, two); if (!inlay.ok) return; if (!calm) inlay.open(); engrave(); two.classList.add('inlaid'); new ResizeObserver(engrave).observe(two); }, '0px 0px -8% 0px'); onLang.push(engrave);
+    const say = $('.say'); let bits = [];
+    const split = () => {  const t = say.textContent; say.innerHTML = t.split(' ').map(w => `<span>${esc(w)}</span>`).join(' '); bits = $$('span', say); };
+    onLang.push(split);
+    if (!calm) during(say, () => { const b = say.getBoundingClientRect(), p = clamp((innerHeight * .82 - b.top) / (b.height + innerHeight * .22), 0, 1) * bits.length; bits.forEach((w, i) => w.classList.toggle('lit', i < p)); }, '200px'); else say.classList.add('all');
+
+    /* figures count up once, when they first come into view */
+    const fig0 = (b, v) => b.textContent = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB').format(v).replace(/\s/g, '\u202f') + (b.dataset.x || '');
+    $$('.sums b').forEach((b, i) => { b.v = calm ? +b.dataset.n : 0; onLang.push(() => fig0(b, b.v)); if (!calm) once(b, () => { let t = -(i % 3) * .14; const run = dt => { t += dt; const q = clamp(t / 1.9, 0, 1); b.v = Math.round(b.dataset.n * (1 - (1 - q) ** 4)); fig0(b, b.v); if (q >= 1) live.delete(run); }; live.add(run); }); });
+    /* the four clips drift at slightly different speeds */
+    const clips = $('.clips'); if (!calm) during(clips, () => { const b = clips.getBoundingClientRect(), q = innerWidth > 900 ? clamp((b.top + b.height / 2 - innerHeight / 2) / innerHeight, -1, 1) : 0; $$('video', clips).forEach((v, i) => v.style.transform = `translate3d(0,${(q * [70, -40, 110, 10][i]).toFixed(1)}px,0)`); }, '200px');
+
+    const vio = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => { if (on && !calm) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { }); } else v.pause(); }), { rootMargin: '100px' }); $$('.clips video').forEach(v => vio.observe(v));
+
+    /* ---------- ventures ---------- */
+    const deck = $('.deck'), cards = $$('figure', deck); let order = [0, 1, 2];
+    const lay = () => order.forEach((c, d) => { const f = cards[c]; f.style.zIndex = 9 - d; f.style.setProperty('--x', ['0%', '19%', '35%'][d]); f.style.setProperty('--s', [1, .87, .75][d]); f.style.setProperty('--o', [0, .42, .68][d]); f.classList.toggle('front', !d); }); lay();
+    const nextCard = () => { const f = cards[order[0]]; f.animate && !calm && f.animate([{ translate: '0 0', opacity: 1 }, { translate: '-26% 0', opacity: 0, offset: .5 }, { translate: '14% 0', opacity: 0, offset: .52 }, { translate: '0 0', opacity: 1 }], { duration: 1100, easing: 'cubic-bezier(.45,0,.15,1)' }); setTimeout(() => { order.push(order.shift()); lay(); }, calm ? 0 : 560); };
+    $('.next').onclick = nextCard;
+    cards.forEach((f, i) => grab(f, { home: true, ok: () => order[0] === i, end: (dx, dy, moved) => { if (moved < 6 || Math.hypot(dx, dy) > 110) { if (moved < 6) nextCard(); else { order.push(order.shift()); lay(); } } } }));
+    $('#clients').innerHTML = `<p>${S.clients.map(c => `<span>${esc(c)}</span>`).join('').repeat(2)}</p>`.repeat(2);
+
+    const iq = $('#v-iq'); let chain; const tray = $('#charms');
+    once(iq, () => { chain = new Chain($('#chain'), calm); if (!calm) during(iq, () => chain.tick(), '0px');
+      let q; iq.addEventListener('pointermove', e => { const b = iq.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (q) chain.push(x, y, x - q[0], y - q[1]); q = [x, y]; }, { passive: true }); iq.addEventListener('pointerleave', () => q = null); }, '300px');
+    const kinds = { heart: ['Heart', 'Cœur'], star: ['Star', 'Étoile'], moon: ['Moon', 'Lune'], camera: ['Camera', 'Appareil photo'], bike: ['Bike', 'Vélo'], letter: ['Letter E', 'Lettre E'] };
+    const trayUp = () => { tray.innerHTML = ''; for (const k of Chain.kinds) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T('Thread a charm: ', 'Enfiler une breloque : ') + L(kinds[k])); b.append(Chain.icon(k)); b.onclick = () => chain && chain.add(k); tray.append(b); } const c = document.createElement('button'); c.type = 'button'; c.className = 'undo'; c.textContent = T('Start again', 'Recommencer'); c.onclick = () => chain && chain.clear(); tray.append(c); }; onLang.push(trayUp);
+
+    $('#tools').innerHTML = S.tools.map((t, i) => `<li style="--n:${i}">${esc(t)}</li>`).join('');
+    once($('#tools'), () => $('#tools').classList.add('done'));
+    const ed = $('#v-ed'), ink = new Ink($('#ink'), calm); { let down = false; const pos = e => { const b = ed.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      ed.addEventListener('pointerdown', e => { if (e.target.closest('a,button') || e.button) return; down = true; ink.start(...pos(e)); if (e.pointerType === 'mouse') e.preventDefault(); });
+      addEventListener('pointermove', e => { if (down) for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) ink.move(...pos(q)); }, { passive: true }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (down) { down = false; ink.stop(); } }); $('#wipe').onclick = () => ink.wipe(); if (!calm) { during(ed, dt => ink.tick(dt), '0px'); once(ed, () => setTimeout(() => { if (ink.lines.length || innerWidth < 1000) return; const b = $('.board').getBoundingClientRect(), e = ed.getBoundingClientRect(), l = $('.copy', ed).getBoundingClientRect(); if (b.top - l.bottom > 110) ink.flourish(l.left + 14, (b.top + l.bottom) / 2 - e.top + 42, innerWidth * .32); }, 900), '0px 0px -55% 0px'); } }
+
+    /* as one venture slides over another, the one beneath falls into shadow */
+    const vs = $$('.venture'); if (!calm) during($('.stack'), () => vs.forEach((v, i) => { const n = vs[i + 1]; if (n) v.style.setProperty('--shade', (innerWidth >= 1000 && innerHeight >= 700 ? clamp(1 - n.getBoundingClientRect().top / innerHeight, 0, 1) * .7 : 0).toFixed(3)); }));
+
+    /* ---------- roles: one fine line each, on a shared row of years ---------- */
+    const bars = $('#bars'), Y0 = 2020, YN = 7;
+    /* the name starts where its line starts, or ends where it ends if there is no room */
+    const seat = () => { const W = bars.clientWidth; if (innerWidth <= 900) return; $$('.row', bars).forEach(r => { const w = $('.lab', r).offsetWidth, a = +r.dataset.a * W, b = +r.dataset.b * W; r.style.setProperty('--lx', (r.classList.contains('open') ? 0 : a + w < W - 8 ? a : Math.max(0, b - w)) + 'px'); }); };
+    const drawBars = () => {
+      bars.innerHTML = `<div class="years" aria-hidden="true">${Array.from({ length: YN }, (_, i) => `<b>${Y0 + i}</b>`).join('')}</div>` + S.roles.map((r, i) => { const a = (r.a - Y0) / YN, b = Math.min(1, (r.b - Y0) / YN); return `<div class="row" data-a="${a}" data-b="${b}" style="--a:${(a * 100).toFixed(2)}%;--w:${((b - a) * 100).toFixed(2)}%;--n:${i}"><button type="button" aria-expanded="false" aria-controls="ro${i}"><span class="lab"><b>${esc(L(r.role))}</b><small>${esc(L(r.org))}</small></span><span class="run" aria-hidden="true"><i></i></span></button><div class="more" id="ro${i}"><div><p class="when">${esc(L(r.when))}</p><p>${esc(L(r.text))}</p>${r.links ? '<p class="lnks">' : ''}${(r.links || []).map(k => `<a class="lnk" href="${k[2]}"${k[2][0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${esc(L(k))}</a>`).join(' ')}${r.links ? '</p>' : ''}</div></div></div>`; }).join('');
+      $$('.row', bars).forEach(r => { const b = $('button', r), m = $('.more', r); m.inert = true; b.onclick = () => { const o = b.getAttribute('aria-expanded') !== 'true'; $$('.row.open', bars).forEach(x => { if (x !== r) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', false); $('.more', x).inert = true; } }); r.classList.toggle('open', o); b.setAttribute('aria-expanded', o); m.inert = !o; seat(); }; }); seat();
+    }; onLang.push(drawBars); addEventListener('resize', seat); once(bars, () => bars.classList.add('shown'), '0px 0px -25% 0px');
+
+    /* ---------- book ---------- */
+    const tome = $('#tome'), vol = $('.vol'); let by = -32, bx = 6, bvy = 0, hold = null;
+    tome.addEventListener('pointerdown', e => { hold = [e.clientX, e.clientY]; tome.setPointerCapture(e.pointerId); }); tome.addEventListener('pointermove', e => { if (!hold) return; bvy = (e.clientX - hold[0]) * .5; by += bvy; if (e.pointerType === 'mouse') bx = clamp(bx - (e.clientY - hold[1]) * .3, -35, 35); hold = [e.clientX, e.clientY]; }); ['pointerup', 'pointercancel'].forEach(k => tome.addEventListener(k, () => hold = null));
+    const turn = (dt, t) => { if (!hold) { bvy *= .94; by += bvy; const goal = Math.round((by + 32) / 360) * 360 - 32 + (calm ? 0 : Math.sin(t / 1700) * 12 + ($('#book').getBoundingClientRect().top / innerHeight) * -34); if (Math.abs(bvy) < .4) { by += (goal - by) * .035; bx += (6 - bx) * .03; } } vol.style.transform = `rotateX(${bx}deg) rotateY(${by}deg)`; }; during(tome, turn);
+
+    /* ---------- awards: a gallery wall that moves sideways as you scroll ---------- */
+    const aw = $('#awards'), track = $('#track'), wins = $$('.win').map(e => ({ e, yr: $('.yr', e), img: e.matches('.wide') ? null : $('.mat img', e) })), intro = $('.intro-a'); let pinned = false, tx = 0;
+    const layout = () => { pinned = innerWidth > 900 && innerHeight > 560 && !calm; aw.classList.toggle('slide', pinned); pinned ? track.insertBefore(intro, wins[0].e) : track.before(intro); aw.style.height = pinned ? track.scrollWidth - innerWidth + innerHeight + 'px' : ''; wins.forEach(p => { p.x = p.e.offsetLeft + p.e.offsetWidth / 2; }); }; layout(); onLang.push(layout); addEventListener('resize', layout); setTimeout(layout, 600);
+    during(aw, dt => {
+      if (pinned) { const b = aw.getBoundingClientRect(), goal = clamp(-b.top, 0, b.height - innerHeight); tx += (goal - tx) * (1 - Math.pow(.0008, dt)); track.style.transform = `translate3d(${-tx.toFixed(1)}px,0,0)`; } else { track.style.transform = ''; tx = track.scrollLeft; }
+      if (!calm) wins.forEach(p => { const q = clamp((p.x - tx - innerWidth / 2) / innerWidth, -1.2, 1.2); if (p.img) p.img.style.transform = `scale(1.12) translate3d(${(q * 4.6).toFixed(2)}%,0,0)`; p.yr.style.transform = `translate3d(${(q * innerWidth * .15).toFixed(1)}px,0,0)`; });
+    });
+    track.addEventListener('focusin', e => { if (!pinned || e.target === track) return; const p = e.target.closest('.win'); if (p) scrollTo({ top: aw.offsetTop + p.offsetLeft - innerWidth * .2 }); });
+    /* the two trophies, as plaques of the current stone */
+    let hung = false; const plaques = () => { if (hung) $$('.cards i').forEach((e, i) => { const c = Stone.still(420, 640, { seed: 60 + i * 9, freq: 6, light: [i ? .3 : -.3, .6] }); if (c) e.style.backgroundImage = `linear-gradient(transparent 40%,rgb(0 0 0/.5)),url(${c.toDataURL('image/jpeg', .86)})`; }); }; once(aw, () => { hung = true; plaques(); }, '600px'); after.push(plaques);
+    const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; box.showModal(); }; }); box.onclick = () => box.close();
+
+    /* ---------- globe: a plane that never stops flying from flag to flag ---------- */
+    const nm = k => L(S.places[k].slice(0, 2)), go = k => `<button type="button" data-k="${k}"><img src="${window.FLAGS[k]}" width="27" height="18" alt="">${esc(nm(k))}</button>`;
+    const lists = () => { for (const c of ['af', 'as', 'eu']) $('#' + c).innerHTML = Object.keys(S.places).filter(k => S.places[k][4] === c).map(go).join(''); $('#route').innerHTML = S.route.map((k, i) => `<li>${go(k)}${i ? '' : `<em>${T('now', 'en ce moment')}</em>`}</li>`).join(''); mark(globe && globe.sel); globe && globe.draw(); };
+    const mark = k => $$('#world [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); onLang.push(lists);
+    const title = () => { const r = globe && globe.mode === 'route'; const h = $('#world h2'); h.textContent = r ? T('Seven countries, one degree.', 'Sept pays, un diplôme.') : D('g1'); if (h.classList.contains('rise')) words(h); }; onLang.push(title);
+    $('#world').addEventListener('click', e => { const k = e.target.closest('[data-k]'), m = e.target.closest('[data-mode]'); if (k && globe) { globe.pick(k.dataset.k); const b = $('#globe').getBoundingClientRect(); if (b.top + b.height * .35 < 60) scrollBy({ top: b.top - 76, behavior: calm ? 'auto' : 'smooth' }); } if (m && globe) { $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b === m)); $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== m.dataset.mode); globe.set(m.dataset.mode); mark(null); title(); } });
+    once($('#globe'), () => { globe = new Globe($('#globe'), S.places, S.route, nm, calm); globe.onpick = mark; if (!calm) during($('#globe'), dt => globe.tick(dt), '0px'); }, '300px');
+
+    /* ---------- your name, set in stone ---------- */
+    const who = $('#who'), sheet = $('#yours'); let mine, timer;
+    /* until someone types, the stone simply says "Your name" */
+    const called = () => who.value.trim() || who.placeholder;
+    /* the lettering: one line per word, as large as the slab allows */
+    const lettering = (w, h) => { const t = called().split(/\s+/), g = document.createElement('canvas').getContext('2d'); g.font = `400 100px ${DISP}`; const wide = Math.max(...t.map(x => g.measureText(x).width)), size = Math.min(w * .8 / wide * 100, h * .62 / t.length, Math.min(w, h) * .46), lead = size * 1.02; return [size, g2 => { g2.font = `400 ${size}px ${DISP}`; g2.textAlign = 'center'; g2.textBaseline = 'alphabetic'; t.forEach((x, i) => g2.fillText(x, w / 2, h / 2 + (i - (t.length - 1) / 2) * lead + size * .27)); }]; };
+    const seedOf = () => Stone.hash(called().toLowerCase()) >>> 0;
+    const make = () => { if (!mine || !mine.ok) return; const w = sheet.clientWidth, h = sheet.clientHeight, [size, draw] = lettering(w, h); mine.setSeed(seedOf(), [-.1, .2, .1]); mine.setMask(draw, w, h, Math.max(3, size * .05)); sheet.setAttribute('aria-label', T('A stone wallpaper for ', 'Un fond d’écran en pierre pour ') + called()); if (calm) mine.draw(); };
+    once($('#poster'), () => { mine = slab(sheet, { mode: 2, seed: seedOf(), freq: 7, sharp: 2 }); if (!mine.ok) return; if (!calm) mine.open(); make(); let lw = sheet.clientWidth; new ResizeObserver(() => { if (sheet.clientWidth !== lw) { lw = sheet.clientWidth; make(); } }).observe(sheet); }, '-10% 0px');
+    onLang.push(() => { if (mine && !who.value.trim()) make(); });
+    who.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { make(); if (mine && !calm) mine.open(); }, 260); }); $('#reroll').onclick = () => nextStone(); sheet.onclick = e => { const b = sheet.getBoundingClientRect(); nextStone(mine, e.clientX - b.left, e.clientY - b.top); };
+    const save = (w, h) => { const [size, draw] = lettering(w, h), c = Stone.still(w, h, { mode: 2, seed: seedOf(), freq: 7, first: [-.1, .2, .1], light: [.2, .5], mask: draw, soft: size * .05 }); if (!c) { $('#made').textContent = T('This browser can’t draw the stone. Try another one.', 'Ce navigateur ne peut pas dessiner la pierre. Essayez-en un autre.'); return; }
+      c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${called().replace(/[^\p{L}\p{N}]+/gu, '-')}-${Stone.now}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('#made').textContent = T('Your wallpaper is on its way to your downloads.', 'Votre fond d’écran arrive dans vos téléchargements.'); }, 'image/png'); };
+    $('#saveP').onclick = () => save(1290, 2796); $('#saveD').onclick = () => save(2880, 1800);
+
+    /* ---------- contact ---------- */
+    let end; once($('#contact'), () => { end = slab($('#endStone'), { seed: 33, first: [.9, .3, .2] }, $('#contact')); }, '300px'); $('#contact').addEventListener('click', e => { if (e.target.closest('.note,.clock') || !end) return; const b = end.c.getBoundingClientRect(); nextStone(end, e.clientX - b.left, e.clientY - b.top); });
+    const mail = () => S.email.join('@'), picked = new Set(['marketing']), roleSel = $('#role');
+    const form = () => { const M = S.msg[lang], v = roleSel.value || 'brand'; roleSel.innerHTML = Object.entries(M.role).map(([k, r]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(r[0])}</option>`).join(''); $('#topics').innerHTML = Object.entries(M.topic).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${picked.has(k)}">${esc(t)}</button>`).join(''); compose(); };
+    const compose = () => { const M = S.msg[lang], n = $('#nm').value.trim(), t = Object.keys(M.topic).filter(k => picked.has(k)).map(k => M.topic[k]), j = t.length > 1 ? t.slice(0, -1).join(', ') + ' ' + M.and + ' ' + t.at(-1) : t[0], note = $('#more').value.trim();
+      const m = M.hi(n || '…') + M.role[roleSel.value][1] + (j ? M.about(j) : '.') + (note ? ' ' + note : ''); $('#wa').href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(m)}`; $('#em').href = `mailto:${mail()}?subject=${encodeURIComponent(M.subject)}&body=${encodeURIComponent(m)}`; };
+    onLang.push(form); $('#note').addEventListener('input', compose); $('#note').addEventListener('submit', e => e.preventDefault());
+    $('#topics').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; picked.has(b.dataset.t) ? picked.delete(b.dataset.t) : picked.add(b.dataset.t); b.setAttribute('aria-pressed', picked.has(b.dataset.t)); compose(); });
+    const said = $('#said'); for (const id of ['#wa', '#em']) $(id).addEventListener('click', e => { if (!$('#nm').value.trim()) { e.preventDefault(); said.textContent = T('Add your name first, so I know who’s writing.', 'Ajoutez d’abord votre nom, pour que je sache qui m’écrit.'); $('#nm').focus(); } else said.textContent = ''; });
+    $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(mail()); said.textContent = T('Copied: ', 'Copiée : ') + mail(); } catch { said.textContent = mail(); } };
+    const clock = () => $('#clock').textContent = T('It’s ', 'Il est ') + new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Kinshasa', hour12: lang !== 'fr' }).format(new Date()) + T(' in Kinshasa.', ' à Kinshasa.'); onLang.push(clock); setInterval(clock, 15000); $('#yr').textContent = new Date().getFullYear();
+
+    /* ---------- header and scroll ---------- */
+    const bar = $('.bar'), burger = $('.burger'), done = $('.prog i'), fig = $('.figure'), halves = $$('.name>span'), tones = $$('[data-tone]'); let ly = scrollY;
+    const menu = o => { root.classList.toggle('menu', o); burger.setAttribute('aria-expanded', o); }; burger.onclick = () => menu(!root.classList.contains('menu')); $$('.bar nav a').forEach(a => a.addEventListener('click', () => menu(false))); addEventListener('keydown', e => e.key === 'Escape' && menu(false));
+    const scroll = () => { const y = scrollY, max = root.scrollHeight - innerHeight, p = clamp(y / max, 0, 1), dy = y - ly; done.style.transform = `scaleX(${p})`; if (Math.abs(dy) > 6 || y < 80) { bar.classList.toggle('up', dy > 0 && y > innerHeight * .5 && !root.classList.contains('menu')); ly = y; } bar.classList.toggle('set', y > innerHeight * .75);
+      let on = 'dark'; for (const e of tones) { const b = e.getBoundingClientRect(); if (b.top <= 40 && b.bottom > 40) on = e.dataset.tone; } if (bar.dataset.on !== on) bar.dataset.on = on;
+      /* the name parts and the portrait comes forward as the next page slides over */
+      if (y < innerHeight * 1.8 && !calm) { const q = clamp(y / innerHeight, 0, 1.2), wide = innerWidth > 900; fig.style.transform = `translate3d(-50%,${wide ? 0 : (y * .12).toFixed(1)}px,0) scale(${(1 + q * .09).toFixed(4)})`; halves.forEach((h, i) => h.style.transform = `translate3d(${((i ? 1 : -1) * q * (wide ? 13 : 9)).toFixed(2)}vw,0,0)`); } };
+    addEventListener('scroll', scroll, { passive: true }); scroll();
+    if (!calm) { $$('section h2').forEach(h => { if (h.closest('.hero') || h.id === 'two') return; h.classList.add('rise'); once(h, () => h.classList.add('in'), '0px 0px -12% 0px'); }); $$('.photo, .bye').forEach(e => { e.classList.add('veiled'); once(e, () => e.classList.add('in'), '0px 0px -12% 0px'); }); }
+
+    speak(store.get('es-lang') || (navigator.language || '').slice(0, 2) === 'fr' && 'fr' || 'en'); requestAnimationFrame(frame);
+  };
+
+  /* pick something up, drop it. home: it springs back */
+  function grab(el, { home = false, ok, end, lift } = {}) {
+    let x = 0, y = 0, s = null, m = 0, raf, r = 0, tr = 0; const put = () => { el.style.setProperty('--dx', x + 'px'); el.style.setProperty('--dy', y + 'px'); el.style.setProperty('--dr', r + 'deg'); };
+    const ease = () => { r += (tr - r) * .18; tr *= .9; if (home && !s) { x *= .82; y *= .82; } put(); if (s || Math.abs(r) > .05 || (home && Math.hypot(x, y) > .4)) raf = requestAnimationFrame(ease); else { if (home) x = y = 0; r = 0; put(); raf = 0; } };
+    el.addEventListener('pointerdown', e => { if (e.button || (ok && !ok())) return; s = [e.clientX - x, e.clientY - y, e.clientX]; m = 0; el.setPointerCapture(e.pointerId); el.classList.add('held'); lift && lift(); if (!raf) raf = requestAnimationFrame(ease); });
+    el.addEventListener('pointermove', e => { if (!s) return; const nx = e.clientX - s[0], ny = e.clientY - s[1]; m += Math.abs(nx - x) + Math.abs(ny - y); tr = clamp((nx - x) * 1.1, -16, 16); x = nx; y = ny; });
+    const up = () => { if (!s) return; s = null; el.classList.remove('held'); end && end(x, y, m); if (!raf) raf = requestAnimationFrame(ease); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { m = 99; up(); });
+  }
+
+  /* wait for the lettering, but never longer than a second and a half */
+  Promise.race([Promise.all([document.fonts.load('60px Italiana', 'EmonSavi'), document.fonts.load("60px 'Viaoda Libre'", '0123'), document.fonts.load("450 18px 'Ysabeau Office'")]), new Promise(r => setTimeout(r, 1500))]).then(boot, boot);
+})();
