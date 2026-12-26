@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found, Emon Savani</title>
+<link rel="icon" href="/img/icon-192.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Ysabeau+Office:wght@450;550&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100svh;display:grid;align-items:end;padding:max(4.2vw,22px);background:#031a14;font:450 21px/1.5 'Ysabeau Office',Optima,sans-serif;color:#edf0ec;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}body::after{content:'';position:fixed;inset:0;background:linear-gradient(to top,#010d09 4%,rgb(1 13 9/.5) 45%,transparent 75%);pointer-events:none}
+main{position:relative;z-index:1;padding-bottom:3vh}h1{font:400 clamp(52px,10vw,176px)/1.02 Italiana,Didot,serif;max-width:9em}p{margin:20px 0 32px}
+a{display:inline-flex;align-items:center;min-height:56px;padding:8px 32px;background:#edf0ec;color:#0a1f19;font-weight:550;text-decoration:none;border:1px solid #edf0ec;transition:background .4s,color .4s}a:hover{background:transparent;color:#edf0ec}a:focus-visible{outline:1.5px solid #fff;outline-offset:5px}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<main><h1>There is nothing here.</h1><p>This page doesn’t exist, or it has moved.</p><a href="/">Back to the start</a></main>
+<script src="/js/stone.js"></script>
+<script>
+{
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, s = new Stone(document.querySelector('canvas'), { seed: 404, first: [.5, .3, .2] });
+  if (calm) { s.draw(); addEventListener('resize', () => s.draw()); }
+  else { s.open(); let p = 0; const run = t => { s.draw(Math.min(.05, (t - p) / 1000 || .016)); p = t; requestAnimationFrame(run); }; requestAnimationFrame(run); addEventListener('pointermove', e => s.aim(e.clientX, e.clientY)); }
+}
+</script>
+</body>
+</html>
