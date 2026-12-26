@@ -63,13 +63,18 @@
 
     /* figures count up once, when they first come into view */
     const fig0 = (b, v) => b.textContent = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB').format(v).replace(/\s/g, '\u202f') + (b.dataset.x || '');
-    $$('.sums b').forEach((b, i) => { b.v = calm ? +b.dataset.n : 0; onLang.push(() => fig0(b, b.v)); if (!calm) once(b, () => { let t = -(i % 3) * .14; const run = dt => { t += dt; const q = clamp(t / 1.9, 0, 1); b.v = Math.round(b.dataset.n * (1 - (1 - q) ** 4)); fig0(b, b.v); if (q >= 1) live.delete(run); }; live.add(run); }); });
+    $$('.sums b, .groups b').forEach((b, i) => { b.v = calm ? +b.dataset.n : 0; onLang.push(() => fig0(b, b.v)); if (!calm) once(b, () => { let t = -(i % 3) * .14; const run = dt => { t += dt; const q = clamp(t / 1.9, 0, 1); b.v = Math.round(b.dataset.n * (1 - (1 - q) ** 4)); fig0(b, b.v); if (q >= 1) live.delete(run); }; live.add(run); }); });
     /* the four clips drift at slightly different speeds */
     const clips = $('.clips'); if (!calm) during(clips, () => { const b = clips.getBoundingClientRect(), q = innerWidth > 900 ? clamp((b.top + b.height / 2 - innerHeight / 2) / innerHeight, -1, 1) : 0; $$('video', clips).forEach((v, i) => v.style.transform = `translate3d(0,${(q * [70, -40, 110, 10][i]).toFixed(1)}px,0)`); }, '200px');
 
     const vio = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => { if (on && !calm) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { }); } else v.pause(); }), { rootMargin: '100px' }); $$('.clips video').forEach(v => vio.observe(v));
 
+    /* photos drift gently inside their frames; the Ishq stall turns to colour as it arrives */
+    if (!calm) $$('.drift').forEach(f => { const i = $('img', f); during(f, () => { const b = f.getBoundingClientRect(), q = clamp((b.top + b.height / 2 - innerHeight / 2) / (innerHeight / 2 + b.height / 2), -1, 1); i.style.transform = `scale(1.11) translate3d(0,${(q * -4.6).toFixed(2)}%,0)`; }, '60px'); });
+    { const st = $('.stall'); new IntersectionObserver(es => st.classList.toggle('lit', es[es.length - 1].intersectionRatio > .5), { threshold: [0, .25, .5, .51, .75, 1] }).observe(st); }
+
     /* ---------- ventures ---------- */
+
     const deck = $('.deck'), cards = $$('figure', deck); let order = [0, 1, 2];
     const lay = () => order.forEach((c, d) => { const f = cards[c]; f.style.zIndex = 9 - d; f.style.setProperty('--x', ['0%', '19%', '35%'][d]); f.style.setProperty('--s', [1, .87, .75][d]); f.style.setProperty('--o', [0, .42, .68][d]); f.classList.toggle('front', !d); }); lay();
     const nextCard = () => { const f = cards[order[0]]; f.animate && !calm && f.animate([{ translate: '0 0', opacity: 1 }, { translate: '-26% 0', opacity: 0, offset: .5 }, { translate: '14% 0', opacity: 0, offset: .52 }, { translate: '0 0', opacity: 1 }], { duration: 1100, easing: 'cubic-bezier(.45,0,.15,1)' }); setTimeout(() => { order.push(order.shift()); lay(); }, calm ? 0 : 560); };
@@ -100,6 +105,8 @@
       bars.innerHTML = `<div class="years" aria-hidden="true">${Array.from({ length: YN }, (_, i) => `<b>${Y0 + i}</b>`).join('')}</div>` + S.roles.map((r, i) => { const a = (r.a - Y0) / YN, b = Math.min(1, (r.b - Y0) / YN); return `<div class="row" data-a="${a}" data-b="${b}" style="--a:${(a * 100).toFixed(2)}%;--w:${((b - a) * 100).toFixed(2)}%;--n:${i}"><button type="button" aria-expanded="false" aria-controls="ro${i}"><span class="lab"><b>${esc(L(r.role))}</b><small>${esc(L(r.org))}</small></span><span class="run" aria-hidden="true"><i></i></span></button><div class="more" id="ro${i}"><div><p class="when">${esc(L(r.when))}</p><p>${esc(L(r.text))}</p>${r.links ? '<p class="lnks">' : ''}${(r.links || []).map(k => `<a class="lnk" href="${k[2]}"${k[2][0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${esc(L(k))}</a>`).join(' ')}${r.links ? '</p>' : ''}</div></div></div>`; }).join('');
       $$('.row', bars).forEach(r => { const b = $('button', r), m = $('.more', r); m.inert = true; b.onclick = () => { const o = b.getAttribute('aria-expanded') !== 'true'; $$('.row.open', bars).forEach(x => { if (x !== r) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', false); $('.more', x).inert = true; } }); r.classList.toggle('open', o); b.setAttribute('aria-expanded', o); m.inert = !o; seat(); }; }); seat();
     }; onLang.push(drawBars); addEventListener('resize', seat); once(bars, () => bars.classList.add('shown'), '0px 0px -25% 0px');
+    /* the photography team: the lines draw themselves from the top down */
+    { const crew = $('#crew'); once($('.tree', crew), () => crew.classList.add('in'), '0px 0px -22% 0px'); }
 
     /* ---------- book ---------- */
     const tome = $('#tome'), vol = $('.vol'); let by = -32, bx = 6, bvy = 0, hold = null;
@@ -114,17 +121,33 @@
       if (!calm) wins.forEach(p => { const q = clamp((p.x - tx - innerWidth / 2) / innerWidth, -1.2, 1.2); if (p.img) p.img.style.transform = `scale(1.12) translate3d(${(q * 4.6).toFixed(2)}%,0,0)`; p.yr.style.transform = `translate3d(${(q * innerWidth * .15).toFixed(1)}px,0,0)`; });
     });
     track.addEventListener('focusin', e => { if (!pinned || e.target === track) return; const p = e.target.closest('.win'); if (p) scrollTo({ top: aw.offsetTop + p.offsetLeft - innerWidth * .2 }); });
-    /* the two trophies, as plaques of the current stone */
-    let hung = false; const plaques = () => { if (hung) $$('.cards i').forEach((e, i) => { const c = Stone.still(420, 640, { seed: 60 + i * 9, freq: 6, light: [i ? .3 : -.3, .6] }); if (c) e.style.backgroundImage = `linear-gradient(transparent 40%,rgb(0 0 0/.5)),url(${c.toDataURL('image/jpeg', .86)})`; }); }; once(aw, () => { hung = true; plaques(); }, '600px'); after.push(plaques);
+    /* the two trophies stand on a slab of the current stone */
+    let hung = false; const plaques = () => { const e = $('.plinth'), c = hung && Stone.still(1100, 960, { seed: 66, freq: 5.5, first: [0, .2, .34], light: [.1, .7] }); if (c) e.style.backgroundImage = `radial-gradient(60% 52% at 50% 40%,rgb(255 255 255/.13),transparent),linear-gradient(transparent 52%,rgb(0 0 0/.62)),url(${c.toDataURL('image/jpeg', .86)})`; const s = $('.plate'), d = hung && Stone.still(640, 240, { seed: 21, freq: 6, first: [.1, .1, .3], light: [.2, .6] }); if (d) s.style.backgroundImage = `linear-gradient(rgb(0 0 0/.16),rgb(0 0 0/.4)),url(${d.toDataURL('image/jpeg', .86)})`; }; once(aw, () => { hung = true; plaques(); $$('img', aw).forEach(i => i.loading = 'eager'); }, '900px'); after.push(plaques);
     const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; box.showModal(); }; }); box.onclick = () => box.close();
 
     /* ---------- globe: a plane that never stops flying from flag to flag ---------- */
-    const nm = k => L(S.places[k].slice(0, 2)), go = k => `<button type="button" data-k="${k}"><img src="${window.FLAGS[k]}" width="27" height="18" alt="">${esc(nm(k))}</button>`;
+    const nm = k => L(S.places[k].slice(0, 2)), go = k => `<button type="button" data-k="${k}"${S.photos[k] ? ' class="snap"' : ''}><img src="${window.FLAGS[k]}" width="27" height="18" alt="">${esc(nm(k))}</button>`;
     const lists = () => { for (const c of ['af', 'as', 'eu']) $('#' + c).innerHTML = Object.keys(S.places).filter(k => S.places[k][4] === c).map(go).join(''); $('#route').innerHTML = S.route.map((k, i) => `<li>${go(k)}${i ? '' : `<em>${T('now', 'en ce moment')}</em>`}</li>`).join(''); mark(globe && globe.sel); globe && globe.draw(); };
     const mark = k => $$('#world [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); onLang.push(lists);
     const title = () => { const r = globe && globe.mode === 'route'; const h = $('#world h2'); h.textContent = r ? T('Seven countries, one degree.', 'Sept pays, un diplôme.') : D('g1'); if (h.classList.contains('rise')) words(h); }; onLang.push(title);
     $('#world').addEventListener('click', e => { const k = e.target.closest('[data-k]'), m = e.target.closest('[data-mode]'); if (k && globe) { globe.pick(k.dataset.k); const b = $('#globe').getBoundingClientRect(); if (b.top + b.height * .35 < 60) scrollBy({ top: b.top - 76, behavior: calm ? 'auto' : 'smooth' }); } if (m && globe) { $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b === m)); $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== m.dataset.mode); globe.set(m.dataset.mode); mark(null); title(); } });
-    once($('#globe'), () => { globe = new Globe($('#globe'), S.places, S.route, nm, calm); globe.onpick = mark; if (!calm) during($('#globe'), dt => globe.tick(dt), '0px'); }, '300px');
+    once($('#globe'), () => { globe = new Globe($('#globe'), S.places, S.route, nm, calm); /* a framed print rises beside the globe when the plane lands somewhere with a photo; it stays longer if the country was chosen */
+      const print = $('#print'), turn = {}; let down; const hide = ms => { clearTimeout(down); down = setTimeout(() => print.classList.remove('up'), ms); };
+      globe.stay = k => !!S.photos[k];
+      globe.onland = k => { const set = S.photos[k]; if (!set) { if (globe.sel) hide(0); return; } const i = turn[k] = ((turn[k] ?? -1) + 1) % set.length, [file, en, fr, pos] = set[i], im = $('img', print), put = () => { im.alt = T(en, fr); $('figcaption', print).textContent = T(en, fr); im.style.objectPosition = pos; print.classList.add('up'); clearTimeout(down); if (!globe.sel) hide(4200); }; const src = `img/${file}.webp`; if (im.getAttribute('src') === src) return put(); print.classList.remove('up'); const next = new Image(); next.onload = () => { im.src = src; put(); }; next.src = src; };
+      globe.onpick = k => { mark(k); if (k) hide(0); else hide(900); }; if (!calm) during($('#globe'), dt => globe.tick(dt), '0px'); }, '300px');
+
+    /* ---------- the cohort: the camera starts on one person and pulls back to everyone ---------- */
+    { const co = $('.cohort'), view = $('.view', co), pic = $('.shot', co), cap = $('p', co), A = 3000 / 1854, at = [.4785, .52]; let q = 0;
+      const shot = p => {
+        const W = view.clientWidth, H = view.clientHeight, tall = W / H < 1.1, w = tall ? W : Math.max(W, H * A), h = w / A, x = (W - w) / 2, y = tall ? (H - h) * .44 : (H - h) * .5;
+        const z = Math.max(5.2, H / h * 1.08), k = clamp((p - .04) / .8, 0, 1), e = k * k * (3 - 2 * k), s = Math.pow(z, 1 - e), m = (s - 1) / (z - 1);
+        /* keep him in the middle at first, then let the picture settle; never show past its edges while it still fills the screen */
+        let tx = (W / 2) * m + (x + at[0] * w) * (1 - m) - at[0] * w * s, ty = (H / 2) * m + (y + at[1] * h) * (1 - m) - at[1] * h * s;
+        if (w * s >= W) tx = clamp(tx, W - w * s, 0); if (h * s >= H) ty = clamp(ty, H - h * s, 0);
+        pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`; cap.style.top = tall ? y + h + 24 + 'px' : ''; cap.style.bottom = tall ? 'auto' : ''; co.classList.toggle('lit', p > .5); co.classList.toggle('told', p > .7);
+      };
+      if (calm) co.classList.add('plain', 'lit', 'told'); else during(co, dt => { const r = co.getBoundingClientRect(), p = clamp(-r.top / (r.height - innerHeight), 0, 1); q += (p - q) * (1 - Math.pow(.0012, dt)); if (Math.abs(p - q) < .0004) q = p; shot(q); }, '200px'); }
 
     /* ---------- your name, set in stone ---------- */
     const who = $('#who'), sheet = $('#yours'); let mine, timer;
@@ -161,7 +184,7 @@
       /* the name parts and the portrait comes forward as the next page slides over */
       if (y < innerHeight * 1.8 && !calm) { const q = clamp(y / innerHeight, 0, 1.2), wide = innerWidth > 900; fig.style.transform = `translate3d(-50%,${wide ? 0 : (y * .12).toFixed(1)}px,0) scale(${(1 + q * .09).toFixed(4)})`; halves.forEach((h, i) => h.style.transform = `translate3d(${((i ? 1 : -1) * q * (wide ? 13 : 9)).toFixed(2)}vw,0,0)`); } };
     addEventListener('scroll', scroll, { passive: true }); scroll();
-    if (!calm) { $$('section h2').forEach(h => { if (h.closest('.hero') || h.id === 'two') return; h.classList.add('rise'); once(h, () => h.classList.add('in'), '0px 0px -12% 0px'); }); $$('.photo, .bye').forEach(e => { e.classList.add('veiled'); once(e, () => e.classList.add('in'), '0px 0px -12% 0px'); }); }
+    if (!calm) { $$('section h2').forEach(h => { if (h.closest('.hero') || h.id === 'two') return; h.classList.add('rise'); once(h, () => h.classList.add('in'), '0px 0px -12% 0px'); }); $$('.photo, .bye, .speech').forEach(e => { e.classList.add('veiled'); once(e, () => e.classList.add('in'), '0px 0px -12% 0px'); }); }
 
     speak(store.get('es-lang') || (navigator.language || '').slice(0, 2) === 'fr' && 'fr' || 'en'); requestAnimationFrame(frame);
   };

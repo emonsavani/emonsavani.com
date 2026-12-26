@@ -36,7 +36,7 @@ window.SITE = {
       text: ['Contributed campaign ideas, social content, design, event marketing and promotional material.', 'A contribué aux idées de campagnes, aux contenus sociaux, au design et au marketing événementiel.'] },
     { a: 2026.2, b: 2026.67, when: ['2026, closed in August', '2026, fermé en août'], role: ['Founder and lead educator', 'Fondateur et formateur principal'], org: 'Nexor Education', text: ['One-to-one AI and digital-skills lessons in English and Hindi. I closed it in August 2026.', 'Cours individuels d’IA et de compétences numériques, en anglais et en hindi. J’ai fermé l’entreprise en août 2026.'], links: [['See the venture', 'Voir l’entreprise', '#education']] },
     { a: 2026.42, b: 2027, when: ['Jun 2026 – now', 'Juin 2026 – aujourd’hui'], role: ['Founder', 'Fondateur'], org: 'Nexor Marketing', text: ['A full-service digital marketing agency for brands across the DRC.', 'Une agence de marketing digital à service complet pour les marques de toute la RDC.'], links: [['See the venture', 'Voir l’entreprise', '#marketing']] },
-    { a: 2026.67, b: 2027, when: ['Sep – Dec 2026', 'Sept. – déc. 2026'], role: ['Co-founder and CMO', 'Cofondateur et directeur marketing'], org: 'Ishq', text: ['925 sterling silver jewellery, built in India as a TETR venture. It closed in December 2026.', 'Bijoux en argent sterling 925, une marque TETR créée en Inde. L’aventure s’est terminée en décembre 2026.'], links: [['See the venture', 'Voir l’entreprise', '#ishq']] }
+    { a: 2026.67, b: 2027, when: ['Sep – Dec 2026', 'Sept. – déc. 2026'], role: ['Co-founder and CMO', 'Cofondateur et directeur marketing'], org: 'Ishq', text: ['925 sterling silver jewellery, built in India as a TETR venture. We raised ₹16.5 lakh at the TETR Brand Wars grand finale. It closed in December 2026.', 'Bijoux en argent sterling 925, une marque TETR créée en Inde. Nous avons levé 16,5 lakhs de roupies à la grande finale des TETR Brand Wars. L’aventure s’est terminée en décembre 2026.'], links: [['See the venture', 'Voir l’entreprise', '#ishq']] }
   ],
   /* been: visited. next: still to come on the degree. route: order of the seven-country degree */
   places: {
@@ -46,6 +46,12 @@ window.SITE = {
     cn: ['China', 'Chine', 35.5, 108, 'next'], ar: ['Argentina', 'Argentine', -35, -64, 'next'], us: ['USA', 'États-Unis', 40, -90, 'next'], es: ['Spain', 'Espagne', 40.2, -3.9, 'next']
   },
   route: ['in', 'cn', 'ae', 'ke', 'ar', 'us', 'es'],
+  /* photos shown beside the globe when the plane lands. country code: [picture, English caption, French caption, which part of the picture to show] */
+  photos: {
+    ch: [['work-lake-1', 'Working by the lake, Switzerland', 'Au travail au bord du lac, en Suisse', '50% 50%'], ['work-lake-2', 'The same table, looking the other way', 'La même table, vue de l’autre côté', '50% 50%']],
+    dk: [['billund-flag', 'Billund, Denmark, 2023', 'Billund, Danemark, 2023', '50% 40%'], ['cga-podium', 'At the Children’s General Assembly', 'À la Children’s General Assembly', '50% 8%'], ['childrens-assembly', 'Children’s General Assembly, Billund', 'Children’s General Assembly, Billund', '26% 30%']],
+    in: [['ishq-stall', 'The Ishq stall, November 2026', 'Le stand d’Ishq, novembre 2026', '50% 60%']]
+  },
   msg: {
     en: { role: { brand: ['a brand or business', 'I represent a brand or business'], student: ['a student or learner', 'I’m a student or learner'], organiser: ['an event organiser', 'I’m an event organiser'], partner: ['a partner or investor', 'I’m a partner or investor'], curious: ['just curious', 'I’m just curious'] },
       topic: { marketing: 'marketing for my brand', speaking: 'speaking at an event', collab: 'a collaboration', other: 'something else' }, and: 'and', subject: 'Hello from emonsavani.com', hi: n => `Hello Emon, I’m ${n}. `, about: t => `. I’d like to talk about ${t}.` },

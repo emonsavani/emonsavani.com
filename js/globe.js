@@ -78,10 +78,10 @@ void main(){vec2 p=(gl_FragCoord.xy/S*2.-1.)/rad;float d=length(p),e=fwidth(d);v
     /* someone chose a country: the plane turns towards it, waits a little, then carries on from there */
     pick(k) {
       this.sel = k; this.rest = 0; this.onpick && this.onpick(k); const i = this.shown().indexOf(k); this.next = (i + 1) % this.shown().length;
-      if (this.still) { this.lon = this.near(this.places[k][3]); this.lat = clamp(this.places[k][2] * .7, -36, 42); this.pos = this.v[k]; this.lab = { k, t: 9 }; this.draw(); return; }
+      if (this.still) { this.lon = this.near(this.places[k][3]); this.lat = clamp(this.places[k][2] * .7, -36, 42); this.pos = this.v[k]; this.lab = { k, t: 9 }; this.draw(); this.onland && this.onland(k); return; }
       if (this.leg && this.leg.t > 0) this.trail.push({ ...this.leg, B: this.pos, om: this.leg.om * this.ease(this.leg.t), age: 0 }); this.leg = null; if (this.pos !== this.v[k]) this.fly(k, .8); else this.land(k);
     }
-    land(k) { this.pos = this.v[k]; this.atK = k; this.lab = { k, t: 0 }; this.fl[k].hop = 1; this.fl[k].ring = 1; this.wait = this.sel === k ? 3.2 : .22; }
+    land(k) { this.pos = this.v[k]; this.atK = k; this.lab = { k, t: 0 }; this.fl[k].hop = 1; this.fl[k].ring = 1; this.onland && this.onland(k); this.wait = this.sel === k ? (this.stay && this.stay(k) ? 6 : 3.2) : .22; }
     set(mode) { this.mode = mode; this.sel = null; this.lab = null; this.trail = []; this.leg = null; const k = this.shown()[0]; this.pos = this.v[k]; this.atK = k; this.next = 1; this.wait = .5; this.rest = 0; if (this.still) { this.lon = mode === 'route' ? 60 : 26; this.lat = 15; this.draw(); } }
     cam() { const a = this.lon * R, b = this.lat * R; this.ca = Math.cos(a); this.sa = Math.sin(a); this.cb = Math.cos(b); this.sb = Math.sin(b); this.r = this.w * .45; }
     pr([x, y, z], k = 1) { const X = x * this.ca - z * this.sa, Z = x * this.sa + z * this.ca, Y = y * this.cb - Z * this.sb, D = y * this.sb + Z * this.cb, m = this.w / 2; return [m + X * this.r * k, m - Y * this.r * k, D]; }
