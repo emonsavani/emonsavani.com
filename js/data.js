@@ -46,12 +46,6 @@ window.SITE = {
     cn: ['China', 'Chine', 35.5, 108, 'next'], ar: ['Argentina', 'Argentine', -35, -64, 'next'], us: ['USA', 'États-Unis', 40, -90, 'next'], es: ['Spain', 'Espagne', 40.2, -3.9, 'next']
   },
   route: ['in', 'cn', 'ae', 'ke', 'ar', 'us', 'es'],
-  /* photos shown beside the globe when the plane lands. country code: [picture, English caption, French caption, which part of the picture to show] */
-  photos: {
-    ch: [['work-lake-1', 'Working by the lake, Switzerland', 'Au travail au bord du lac, en Suisse', '50% 50%'], ['work-lake-2', 'The same table, looking the other way', 'La même table, vue de l’autre côté', '50% 50%']],
-    dk: [['billund-flag', 'Billund, Denmark, 2023', 'Billund, Danemark, 2023', '50% 40%'], ['cga-podium', 'At the Children’s General Assembly', 'À la Children’s General Assembly', '50% 8%'], ['childrens-assembly', 'Children’s General Assembly, Billund', 'Children’s General Assembly, Billund', '26% 30%']],
-    in: [['ishq-stall', 'The Ishq stall, November 2026', 'Le stand d’Ishq, novembre 2026', '50% 60%']]
-  },
   msg: {
     en: { role: { brand: ['a brand or business', 'I represent a brand or business'], student: ['a student or learner', 'I’m a student or learner'], organiser: ['an event organiser', 'I’m an event organiser'], partner: ['a partner or investor', 'I’m a partner or investor'], curious: ['just curious', 'I’m just curious'] },
       topic: { marketing: 'marketing for my brand', speaking: 'speaking at an event', collab: 'a collaboration', other: 'something else' }, and: 'and', subject: 'Hello from emonsavani.com', hi: n => `Hello Emon, I’m ${n}. `, about: t => `. I’d like to talk about ${t}.` },

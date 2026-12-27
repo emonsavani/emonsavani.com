@@ -28,7 +28,7 @@
     }
     size() {
       const w = this.c.clientWidth, h = this.c.clientHeight; if (!w || (w === this.w && h === this.h)) return; [this.g, this.w, this.h] = fit(this.c);
-      const n = this.n = Math.round(clamp(w / 23, 22, 58)), x0 = -30, x1 = w + 30, y0 = this.y0 = 34, sag = this.sag = w < 700 ? 148 : clamp(h * .27, 120, 230);
+      const n = this.n = Math.round(clamp(w / 23, 22, 58)), x0 = -30, x1 = w + 30, y0 = this.y0 = 34, sag = this.sag = w < 700 ? clamp(h - 128, 84, 148) : Math.min(clamp(h * .27, 120, 230), h - 160);
       this.p = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + sag * 4 * t * (1 - t); return { x, y, ox: x, oy: y }; });
       let L = 0; for (let i = 1; i <= n; i++) L += Math.hypot(this.p[i].x - this.p[i - 1].x, this.p[i].y - this.p[i - 1].y); this.seg = L / n;
       const old = [...this.beads.values()]; this.beads.clear(); old.forEach(b => this.place(b));

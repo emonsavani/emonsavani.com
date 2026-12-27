@@ -67,6 +67,7 @@
     /* the four clips drift at slightly different speeds */
     const clips = $('.clips'); if (!calm) during(clips, () => { const b = clips.getBoundingClientRect(), q = innerWidth > 900 ? clamp((b.top + b.height / 2 - innerHeight / 2) / innerHeight, -1, 1) : 0; $$('video', clips).forEach((v, i) => v.style.transform = `translate3d(0,${(q * [70, -40, 110, 10][i]).toFixed(1)}px,0)`); }, '200px');
 
+    once(clips, () => $$('video', clips).forEach(v => v.poster = v.dataset.poster), '900px');
     const vio = new IntersectionObserver(es => es.forEach(({ target: v, isIntersecting: on }) => { if (on && !calm) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { }); } else v.pause(); }), { rootMargin: '100px' }); $$('.clips video').forEach(v => vio.observe(v));
 
     /* photos drift gently inside their frames; the Ishq stall turns to colour as it arrives */
@@ -82,9 +83,9 @@
     cards.forEach((f, i) => grab(f, { home: true, ok: () => order[0] === i, end: (dx, dy, moved) => { if (moved < 6 || Math.hypot(dx, dy) > 110) { if (moved < 6) nextCard(); else { order.push(order.shift()); lay(); } } } }));
     $('#clients').innerHTML = `<p>${S.clients.map(c => `<span>${esc(c)}</span>`).join('').repeat(2)}</p>`.repeat(2);
 
-    const iq = $('#v-iq'); let chain; const tray = $('#charms');
-    once(iq, () => { chain = new Chain($('#chain'), calm); if (!calm) during(iq, () => chain.tick(), '0px');
-      let q; iq.addEventListener('pointermove', e => { const b = iq.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (q) chain.push(x, y, x - q[0], y - q[1]); q = [x, y]; }, { passive: true }); iq.addEventListener('pointerleave', () => q = null); }, '300px');
+    const iq = $('#v-iq'); let chain; const tray = $('#charms'), loop = $('#chain'), slim = matchMedia('(max-width:900px)'), hang = () => slim.matches ? tray.before(loop) : iq.prepend(loop); hang(); slim.addEventListener('change', hang);
+    once(iq, () => { chain = new Chain(loop, calm); if (!calm) during(iq, () => chain.tick(), '0px');
+      let q; iq.addEventListener('pointermove', e => { const b = loop.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (q) chain.push(x, y, x - q[0], y - q[1]); q = [x, y]; }, { passive: true }); iq.addEventListener('pointerleave', () => q = null); }, '300px');
     const kinds = { heart: ['Heart', 'Cœur'], star: ['Star', 'Étoile'], moon: ['Moon', 'Lune'], camera: ['Camera', 'Appareil photo'], bike: ['Bike', 'Vélo'], letter: ['Letter E', 'Lettre E'] };
     const trayUp = () => { tray.innerHTML = ''; for (const k of Chain.kinds) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T('Thread a charm: ', 'Enfiler une breloque : ') + L(kinds[k])); b.append(Chain.icon(k)); b.onclick = () => chain && chain.add(k); tray.append(b); } const c = document.createElement('button'); c.type = 'button'; c.className = 'undo'; c.textContent = T('Start again', 'Recommencer'); c.onclick = () => chain && chain.clear(); tray.append(c); }; onLang.push(trayUp);
 
@@ -118,24 +119,20 @@
     const layout = () => { pinned = innerWidth > 900 && innerHeight > 560 && !calm; aw.classList.toggle('slide', pinned); pinned ? track.insertBefore(intro, wins[0].e) : track.before(intro); aw.style.height = pinned ? track.scrollWidth - innerWidth + innerHeight + 'px' : ''; wins.forEach(p => { p.x = p.e.offsetLeft + p.e.offsetWidth / 2; }); }; layout(); onLang.push(layout); addEventListener('resize', layout); setTimeout(layout, 600);
     during(aw, dt => {
       if (pinned) { const b = aw.getBoundingClientRect(), goal = clamp(-b.top, 0, b.height - innerHeight); tx += (goal - tx) * (1 - Math.pow(.0008, dt)); track.style.transform = `translate3d(${-tx.toFixed(1)}px,0,0)`; } else { track.style.transform = ''; tx = track.scrollLeft; }
-      if (!calm) wins.forEach(p => { const q = clamp((p.x - tx - innerWidth / 2) / innerWidth, -1.2, 1.2); if (p.img) p.img.style.transform = `scale(1.12) translate3d(${(q * 4.6).toFixed(2)}%,0,0)`; p.yr.style.transform = `translate3d(${(q * innerWidth * .15).toFixed(1)}px,0,0)`; });
+      if (!calm) wins.forEach(p => { let q; if (pinned) q = (p.x - tx - innerWidth / 2) / innerWidth; else { const b = p.e.getBoundingClientRect(); q = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; } q = clamp(q, -1.2, 1.2); if (p.img) p.img.style.transform = `scale(1.12) translate3d(${(q * 4.6).toFixed(2)}%,0,0)`; p.yr.style.transform = `translate3d(${(q * innerWidth * .15).toFixed(1)}px,0,0)`; });
     });
     track.addEventListener('focusin', e => { if (!pinned || e.target === track) return; const p = e.target.closest('.win'); if (p) scrollTo({ top: aw.offsetTop + p.offsetLeft - innerWidth * .2 }); });
     /* the two trophies stand on a slab of the current stone */
     let hung = false; const plaques = () => { const e = $('.plinth'), c = hung && Stone.still(1100, 960, { seed: 66, freq: 5.5, first: [0, .2, .34], light: [.1, .7] }); if (c) e.style.backgroundImage = `radial-gradient(60% 52% at 50% 40%,rgb(255 255 255/.13),transparent),linear-gradient(transparent 52%,rgb(0 0 0/.62)),url(${c.toDataURL('image/jpeg', .86)})`; const s = $('.plate'), d = hung && Stone.still(640, 240, { seed: 21, freq: 6, first: [.1, .1, .3], light: [.2, .6] }); if (d) s.style.backgroundImage = `linear-gradient(rgb(0 0 0/.16),rgb(0 0 0/.4)),url(${d.toDataURL('image/jpeg', .86)})`; }; once(aw, () => { hung = true; plaques(); $$('img', aw).forEach(i => i.loading = 'eager'); }, '900px'); after.push(plaques);
-    const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; box.showModal(); }; }); box.onclick = () => box.close();
+    const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; const pan = b.matches('.chart'); box.classList.toggle('pan', pan); box.showModal(); if (pan) { const mid = () => box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; mid(); i.decode().then(mid, mid); } }; }); box.onclick = () => box.close();
 
     /* ---------- globe: a plane that never stops flying from flag to flag ---------- */
-    const nm = k => L(S.places[k].slice(0, 2)), go = k => `<button type="button" data-k="${k}"${S.photos[k] ? ' class="snap"' : ''}><img src="${window.FLAGS[k]}" width="27" height="18" alt="">${esc(nm(k))}</button>`;
+    const nm = k => L(S.places[k].slice(0, 2)), go = k => `<button type="button" data-k="${k}"><img src="${window.FLAGS[k]}" width="27" height="18" alt="">${esc(nm(k))}</button>`;
     const lists = () => { for (const c of ['af', 'as', 'eu']) $('#' + c).innerHTML = Object.keys(S.places).filter(k => S.places[k][4] === c).map(go).join(''); $('#route').innerHTML = S.route.map((k, i) => `<li>${go(k)}${i ? '' : `<em>${T('now', 'en ce moment')}</em>`}</li>`).join(''); mark(globe && globe.sel); globe && globe.draw(); };
     const mark = k => $$('#world [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k)); onLang.push(lists);
     const title = () => { const r = globe && globe.mode === 'route'; const h = $('#world h2'); h.textContent = r ? T('Seven countries, one degree.', 'Sept pays, un diplôme.') : D('g1'); if (h.classList.contains('rise')) words(h); }; onLang.push(title);
     $('#world').addEventListener('click', e => { const k = e.target.closest('[data-k]'), m = e.target.closest('[data-mode]'); if (k && globe) { globe.pick(k.dataset.k); const b = $('#globe').getBoundingClientRect(); if (b.top + b.height * .35 < 60) scrollBy({ top: b.top - 76, behavior: calm ? 'auto' : 'smooth' }); } if (m && globe) { $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b === m)); $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== m.dataset.mode); globe.set(m.dataset.mode); mark(null); title(); } });
-    once($('#globe'), () => { globe = new Globe($('#globe'), S.places, S.route, nm, calm); /* a framed print rises beside the globe when the plane lands somewhere with a photo; it stays longer if the country was chosen */
-      const print = $('#print'), turn = {}; let down; const hide = ms => { clearTimeout(down); down = setTimeout(() => print.classList.remove('up'), ms); };
-      globe.stay = k => !!S.photos[k];
-      globe.onland = k => { const set = S.photos[k]; if (!set) { if (globe.sel) hide(0); return; } const i = turn[k] = ((turn[k] ?? -1) + 1) % set.length, [file, en, fr, pos] = set[i], im = $('img', print), put = () => { im.alt = T(en, fr); $('figcaption', print).textContent = T(en, fr); im.style.objectPosition = pos; print.classList.add('up'); clearTimeout(down); if (!globe.sel) hide(4200); }; const src = `img/${file}.webp`; if (im.getAttribute('src') === src) return put(); print.classList.remove('up'); const next = new Image(); next.onload = () => { im.src = src; put(); }; next.src = src; };
-      globe.onpick = k => { mark(k); if (k) hide(0); else hide(900); }; if (!calm) during($('#globe'), dt => globe.tick(dt), '0px'); }, '300px');
+    once($('#globe'), () => { globe = new Globe($('#globe'), S.places, S.route, nm, calm); globe.onpick = mark; if (!calm) during($('#globe'), dt => globe.tick(dt), '0px'); }, '300px');
 
     /* ---------- the cohort: the camera starts on one person and pulls back to everyone ---------- */
     { const co = $('.cohort'), view = $('.view', co), pic = $('.shot', co), cap = $('p', co), A = 3000 / 1854, at = [.4785, .52]; let q = 0;
