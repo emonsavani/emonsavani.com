@@ -15,12 +15,16 @@
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
   const FS = `#version 300 es
 precision highp float;
-uniform vec2 R,P,at;uniform float U,T,seed,bloom,swap,freq;uniform vec3 A[4],B[4],C[8];uniform int mode;uniform sampler2D M;out vec4 o;
+uniform vec2 R,P,at;uniform float U,T,seed,bloom,swap,freq;uniform vec3 A[4],B[4],C[8];uniform int mode;uniform sampler2D M,N;uniform vec4 reel;uniform float roll;out vec4 o;
 float h1(float n){return fract(sin(n*127.1+seed)*43758.5453);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 /* one layer of growth lines: each starts crisp and fades towards the next */
 float lam(float x,float w){float i=floor(x),f=x-i,e=max(w*1.5,.035);return mix(mix(h1(i-1.)+.32,h1(i)+.32*f,smoothstep(0.,e,f)),.62,smoothstep(.35,1.1,w));}
+/* the lettering at a point. In mode 3 the last digit sits on a reel: seven digits, turning past a window that melts into the stone */
+vec2 ink(vec2 uv){vec2 k=texture(M,uv).rg;
+  if(mode==3){vec2 r=(uv-reel.xy)/reel.zw;if(r.x>0.&&r.x<1.&&r.y>0.&&r.y<1.){float y=r.y+roll,i=floor(y);if(i>=0.&&i<7.)k=max(k,texture(N,(vec2(mod(i,4.),floor(i/4.))+vec2(r.x,y-i))/vec2(4,2)).rg*smoothstep(.0,.15,r.y)*(1.-smoothstep(.85,1.,r.y)));}}
+  return k;}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/U*2.;
   /* rings grow around eight slowly drifting centres; the last one follows the pointer */
@@ -42,12 +46,12 @@ void main(){
   float r=dot(p-P*.55,vec2(.82,.57));c+=(c3*.5+.5)*(.055*exp(-r*r*7.)+.03*exp(-pow(r-.55,2.)*60.))*(.4+t*.8);
   float cover=1.;
   if(mode>0){
-    vec2 uv=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y),e=1.5/R;vec2 k=texture(M,uv).rg;
-    vec2 b=vec2(texture(M,uv+vec2(e.x,0)).g-texture(M,uv-vec2(e.x,0)).g,texture(M,uv-vec2(0,e.y)).g-texture(M,uv+vec2(0,e.y)).g)*U*.012;
+    vec2 uv=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y),e=1.5/R;vec2 k=ink(uv);
+    vec2 b=vec2(ink(uv+vec2(e.x,0)).g-ink(uv-vec2(e.x,0)).g,ink(uv-vec2(0,e.y)).g-ink(uv+vec2(0,e.y)).g)*U*.012;
     float edge=dot(b,normalize(vec2(.6,-.8)));
     if(mode==1){cover=k.r;c=mix(c,c1,.22)*1.02+c3*max(edge,0.)*.10-c*max(-edge,0.)*.22;}
     else{ /* the name, set into the stone in polished silver */
-      float sh=smoothstep(0.,.9,texture(M,uv+vec2(-.0035*U/R.x,-.0045*U/R.y)).g);c*=1.-.5*sh*(1.-k.r);
+      float sh=smoothstep(0.,.9,ink(uv+vec2(-.0035*U/R.x,-.0045*U/R.y)).g);c*=1.-.5*sh*(1.-k.r);
       float env=.5+.5*sin(p.y*6.4+p.x*1.6+b.y*.5-b.x*.35+P.x*2.2+P.y*1.4),fine=n2(vec2(p.x*3.,p.y*260.));
       vec3 metal=mix(vec3(.66,.685,.69),vec3(.985,.99,.98),smoothstep(.08,.92,env))*mix(.965,1.02,fine);metal=mix(metal,metal*(c2*.5+.66),.22);metal+=max(edge,0.)*.10-max(-edge,0.)*.12;
       c=mix(c,metal,k.r);}
@@ -63,15 +67,15 @@ void main(){
   const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
   class Stone {
-    /* mode 0: a slab. 1: letters cut from stone, clear around them. 2: a slab with a silver name set in it */
+    /* mode 0: a slab. 1: letters cut from stone, clear around them. 2: a slab with a silver name set in it. 3: the same, with a last digit that rolls */
     constructor(canvas, { mode = 0, seed = 7, stone = Stone.now, first = [0, .42, .16], freq = 7.5, sharp = 1.5, keep = false, zoom = 1 } = {}) {
-      Object.assign(this, { c: canvas, mode, stone, freq, sharp, zoom, t: 0, scale: 1, slow: 0, px: .35, py: .5, tx: .35, ty: .5, bloom: 1, swap: 0, want: null });
+      Object.assign(this, { c: canvas, mode, stone, freq, sharp, zoom, t: 0, scale: 1, slow: 0, px: .35, py: .5, tx: .35, ty: .5, bloom: 1, swap: 0, want: null, grow: 0, roll: 0 });
       const gl = this.gl = canvas.getContext('webgl2', { alpha: mode === 1, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: keep, powerPreference: 'high-performance' }); if (!gl) return;
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram();
       gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(p)); this.gl = null; return; } gl.useProgram(p);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      this.u = {}; for (const k of ['R', 'P', 'at', 'U', 'T', 'seed', 'bloom', 'swap', 'freq', 'A', 'B', 'C', 'mode', 'M']) this.u[k] = gl.getUniformLocation(p, k);
-      gl.uniform1i(this.u.mode, mode); this.setSeed(seed, first); this.ok = true;
+      this.u = {}; for (const k of ['R', 'P', 'at', 'U', 'T', 'seed', 'bloom', 'swap', 'freq', 'A', 'B', 'C', 'mode', 'M', 'N', 'reel', 'roll']) this.u[k] = gl.getUniformLocation(p, k);
+      gl.uniform1i(this.u.mode, mode); gl.uniform1i(this.u.N, 1); this.setSeed(seed, first); this.ok = true;
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; canvas.style.visibility = 'hidden'; });
     }
     setSeed(seed, first = [0, .42, .16]) {
@@ -80,11 +84,13 @@ void main(){
       this.ph = this.at.map(() => r() * 6.28);
     }
     /* the lettering: crisp shape in red, a soft copy in green for the bevel */
-    setMask(draw, w, h, soft) {
+    setMask(draw, w, h, soft, unit = 0) {
       if (!this.ok) return; const gl = this.gl, d = Math.min(this.sharpness(), 4096 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * d); c.height = Math.round(h * d); const g = c.getContext('2d');
       g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'lighter'; g.save(); g.shadowColor = '#0f0'; g.shadowBlur = soft * d; g.shadowOffsetX = 20000; g.translate(-20000, 0); g.scale(d, d); g.fillStyle = '#0f0'; draw(g); g.restore(); g.save(); g.scale(d, d); g.fillStyle = '#f00'; draw(g); g.restore();
-      if (!this.tex) this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const tx = this.tex = this.tex || []; if (!tx[unit]) tx[unit] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tx[unit]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     }
+    /* the reel: digits drawn in a sheet of four by two cells, shown through a window at x, y */
+    setReel(draw, x, y, cw, ch, w, h, soft) { if (!this.ok) return; this.setMask(draw, cw * 4, ch * 2, soft, 1); this.gl.uniform4f(this.u.reel, x / w, y / h, cw / w, ch / h); }
     sharpness() { return Math.min(devicePixelRatio || 1, this.sharp); }
     aim(x, y) { const u = Math.max(this.w * .62, this.h); this.tx = (x - this.w / 2) / u * 2; this.ty = -(y - this.h / 2) / u * 2; this.near = 1; }
     /* change to another stone, spreading from x, y */
@@ -100,7 +106,7 @@ void main(){
       gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       const C = new Float32Array(24); this.at.forEach(([x, y, z], i) => { C[i * 3] = x + .07 * Math.sin(this.t * .11 + this.ph[i]); C[i * 3 + 1] = y + .06 * Math.cos(this.t * .09 + this.ph[i] * 1.7); C[i * 3 + 2] = z; }); C[21] = this.px; C[22] = this.py; C[23] = this.near ? .02 : -.3;
       const e = this.swap < .5 ? 4 * this.swap ** 3 : 1 - (-2 * this.swap + 2) ** 3 / 2, b = 1 - (1 - this.bloom) ** 2;
-      gl.uniform2f(u.R, pw, ph); gl.uniform1f(u.U, Math.max(w * .62, h) * pw / w * this.zoom); gl.uniform1f(u.T, this.t); gl.uniform1f(u.seed, this.seed); gl.uniform1f(u.freq, this.freq); gl.uniform2f(u.P, this.px, this.py); gl.uniform1f(u.bloom, this.bloom >= 1 ? 1 : b); gl.uniform1f(u.swap, this.want ? Math.max(e, .0001) : 0); gl.uniform2f(u.at, ...(this.from || [0, 0]));
+      gl.uniform2f(u.R, pw, ph); gl.uniform1f(u.U, Math.max(w * .62, h) * pw / w * this.zoom); gl.uniform1f(u.T, this.t + this.grow); gl.uniform1f(u.roll, this.roll); gl.uniform1f(u.seed, this.seed); gl.uniform1f(u.freq, this.freq); gl.uniform2f(u.P, this.px, this.py); gl.uniform1f(u.bloom, this.bloom >= 1 ? 1 : b); gl.uniform1f(u.swap, this.want ? Math.max(e, .0001) : 0); gl.uniform2f(u.at, ...(this.from || [0, 0]));
       gl.uniform3fv(u.A, flat(this.stone)); gl.uniform3fv(u.B, flat(this.want || this.stone)); gl.uniform3fv(u.C, C); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     free() { const x = this.gl && this.gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); }
