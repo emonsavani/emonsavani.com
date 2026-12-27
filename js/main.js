@@ -110,7 +110,7 @@
 
     /* ---------- the story: one age at a time, set in silver in living stone ---------- */
     const climb = $('#climb'), quarry = $('.quarry'), vein = $('.vein'), yo = $('.vein .yo'), chaps = $$('.chap'), ages = $('#ages'), crowd = $('#crowd'), LAST = chaps.length - 1;
-    let years, turnTo = 0, at = 0, seen = -1, wideStory = false, spot = null, dots = 0;
+    let years, able = !calm && hero.ok, turnTo = 0, at = 0, seen = -1, wideStory = false, spot = null, dots = 0;
     /* carve the "1" once, and the seven digits that follow it on a reel */
     const carve = () => {
       if (!years || !years.ok) return; const w = vein.clientWidth, h = vein.clientHeight; if (!w || !h) return;
@@ -131,7 +131,7 @@
       for (let c = 0; c < 3; c++) { g.fillStyle = tones[c]; g.globalAlpha = [.92, 1, .58][c]; g.beginPath(); for (let i = c; i < n; i += 3) { const a = i * 2.399963 + spin, q = R * Math.sqrt((i + .5) / people); let x = w / 2 + Math.cos(a) * q, y = h / 2 + Math.sin(a) * q; const dx = x - hush.x, dy = y - hush.y, l = dx * dx + dy * dy; if (l < 7200) { const f = (1 - Math.sqrt(l) / 85) * 20 / (Math.sqrt(l) + 1); x += dx * f; y += dy * f; } const s = r * (i ? 1 : 3.2); g.moveTo(x + s, y); g.arc(x, y, s, 0, 6.2832); } g.fill(); } g.globalAlpha = 1;
     };
     const place = () => {
-      wideStory = !calm && !!years && years.ok && innerWidth >= 1000 && innerHeight >= 600; const st = $('#story'); st.classList.toggle('wide', wideStory); st.classList.toggle('band', !calm && !!years && years.ok && !wideStory); if (!wideStory) chaps.forEach(c => { c.style.cssText = ''; $('.show', c).style.cssText = ''; $('.deed', c).style.cssText = ''; }); carve(); if (st.classList.contains('wide') || st.classList.contains('band')) return; gather(1, 0);
+      wideStory = able && innerWidth >= 1000 && innerHeight >= 600; const st = $('#story'); st.classList.toggle('wide', wideStory); st.classList.toggle('band', able && !wideStory); if (!wideStory) chaps.forEach(c => { c.style.cssText = ''; $('.show', c).style.cssText = ''; $('.deed', c).style.cssText = ''; }); carve(); if (able) climbing(.016, 0); else gather(1, 0);
     };
     const climbing = (dt, t) => {
       if (wideStory) { const p = clamp(-climb.getBoundingClientRect().top / travel(), 0, 1) * (LAST + .5) - .15, i = Math.floor(clamp(p, 0, LAST)); turnTo = Math.min(LAST, i + ease(clamp(p, 0, LAST) - i)); at += (turnTo - at) * (1 - Math.pow(.0006, dt)); }
@@ -145,7 +145,7 @@
     ages.innerHTML = chaps.map(c => `<button type="button">${c.dataset.age}</button>`).join(''); $$('button', ages).forEach((b, i) => { b.onclick = () => scrollTo({ top: climb.getBoundingClientRect().top + scrollY + travel() * (i + .15) / (LAST + .5), behavior: calm ? 'auto' : 'smooth' }); });
     onLang.push(() => $$('button', ages).forEach((b, i) => b.setAttribute('aria-label', T('Age ', 'À ') + chaps[i].dataset.age + T('', ' ans'))));
     chaps.forEach((c, i) => c.addEventListener('focusin', () => { if (wideStory && Math.round(at) !== i) $$('button', ages)[i].click(); }));
-    place(); once($('#story'), () => { years = slab($('#ageStone'), { mode: 3, seed: 23, first: [.62, .1, .2], freq: 8.5, sharp: 2 }, quarry); if (!years.ok) { years = null; return place(); } $('#story').classList.add('lit'); place(); new ResizeObserver(place).observe(vein); addEventListener('resize', place); document.fonts && document.fonts.ready.then(carve); if (!calm) during(climb, climbing, '10px'); }, '1200px');
+    place(); once($('#story'), () => { years = slab($('#ageStone'), { mode: 3, seed: 23, first: [.62, .1, .2], freq: 8.5, sharp: 2 }, quarry); if (!years.ok) { years = null; able = false; return place(); } $('#story').classList.add('lit'); place(); new ResizeObserver(place).observe(vein); addEventListener('resize', place); document.fonts && document.fonts.ready.then(carve); if (!calm) during(climb, climbing, '10px'); }, '1200px');
     const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; const pan = b.matches('.chart'); box.classList.toggle('pan', pan); box.showModal(); if (pan) { const mid = () => box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; mid(); i.decode().then(mid, mid); } }; }); box.onclick = () => box.close();
 
     /* ---------- globe: a plane that never stops flying from flag to flag ---------- */
