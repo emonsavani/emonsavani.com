@@ -104,9 +104,10 @@
     { const crew = $('#crew'); once($('.tree', crew), () => crew.classList.add('in'), '0px 0px -22% 0px'); }
 
     /* ---------- book ---------- */
-    const tome = $('#tome'), vol = $('.vol'); let by = -32, bx = 6, bvy = 0, hold = null;
-    tome.addEventListener('pointerdown', e => { hold = [e.clientX, e.clientY]; tome.setPointerCapture(e.pointerId); }); tome.addEventListener('pointermove', e => { if (!hold) return; bvy = (e.clientX - hold[0]) * .5; by += bvy; if (e.pointerType === 'mouse') bx = clamp(bx - (e.clientY - hold[1]) * .3, -35, 35); hold = [e.clientX, e.clientY]; }); ['pointerup', 'pointercancel'].forEach(k => tome.addEventListener(k, () => hold = null));
-    const turn = (dt, t) => { if (!hold) { bvy *= .94; by += bvy; const goal = Math.round((by + 32) / 360) * 360 - 32 + (calm ? 0 : Math.sin(t / 1700) * 12 + ($('#tome').getBoundingClientRect().top / innerHeight - .3) * -26); if (Math.abs(bvy) < .4) { by += (goal - by) * .035; bx += (6 - bx) * .03; } } vol.style.transform = `rotateX(${bx}deg) rotateY(${by}deg)`; }; during(tome, turn);
+    const tome = $('#tome'), vol = $('.vol'); let by = -32, bx = 6, bvy = 0, hold = null, aim = null;
+    $('#flip').onclick = () => { aim = (Math.round((by + 32) / 180) + 1) * 180 - 32; bvy = 0; };
+    tome.addEventListener('pointerdown', e => { aim = null; hold = [e.clientX, e.clientY]; tome.setPointerCapture(e.pointerId); }); tome.addEventListener('pointermove', e => { if (!hold) return; bvy = (e.clientX - hold[0]) * .5; by += bvy; if (e.pointerType === 'mouse') bx = clamp(bx - (e.clientY - hold[1]) * .3, -35, 35); hold = [e.clientX, e.clientY]; }); ['pointerup', 'pointercancel'].forEach(k => tome.addEventListener(k, () => hold = null));
+    const turn = (dt, t) => { if (!hold) { bvy *= .94; by += bvy; const goal = (aim ?? Math.round((by + 32) / 180) * 180 - 32) + (calm ? 0 : Math.sin(t / 1700) * 12 + ($('#tome').getBoundingClientRect().top / innerHeight - .3) * -26); if (Math.abs(bvy) < .4) { by += (goal - by) * (aim === null ? .035 : .055); if (aim !== null && Math.abs(aim - by) < 30) aim = null; bx += (6 - bx) * .03; } } vol.style.transform = `rotateX(${bx}deg) rotateY(${by}deg)`; }; during(tome, turn);
 
     /* ---------- the story: one age at a time, set in silver in living stone ---------- */
     const climb = $('#climb'), quarry = $('.quarry'), vein = $('.vein'), yo = $('.vein .yo'), chaps = $$('.chap'), ages = $('#ages'), crowd = $('#crowd'), LAST = chaps.length - 1;
