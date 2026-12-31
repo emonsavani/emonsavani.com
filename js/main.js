@@ -63,7 +63,7 @@
 
     /* figures count up once, when they first come into view */
     const fig0 = (b, v) => b.textContent = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB').format(v).replace(/\s/g, '\u202f') + (b.dataset.x || '');
-    $$('.sums b, .groups b').forEach((b, i) => { b.v = calm ? +b.dataset.n : 0; onLang.push(() => fig0(b, b.v)); if (!calm) once(b, () => { let t = -(i % 3) * .14; const run = dt => { t += dt; const q = clamp(t / 1.9, 0, 1); b.v = Math.round(b.dataset.n * (1 - (1 - q) ** 4)); fig0(b, b.v); if (q >= 1) live.delete(run); }; live.add(run); }); });
+    $$('.sums b').forEach((b, i) => { b.v = calm ? +b.dataset.n : 0; onLang.push(() => fig0(b, b.v)); if (!calm) once(b, () => { let t = -(i % 3) * .14; const run = dt => { t += dt; const q = clamp(t / 1.9, 0, 1); b.v = Math.round(b.dataset.n * (1 - (1 - q) ** 4)); fig0(b, b.v); if (q >= 1) live.delete(run); }; live.add(run); }); });
     /* photos drift gently inside their frames; the Ishq stall turns to colour as it arrives */
     if (!calm) $$('.drift').forEach(f => { const i = $('img', f); during(f, () => { const b = f.getBoundingClientRect(), q = clamp((b.top + b.height / 2 - innerHeight / 2) / (innerHeight / 2 + b.height / 2), -1, 1); i.style.transform = `scale(1.11) translate3d(0,${(q * -4.6).toFixed(2)}%,0)`; }, '60px'); });
     { const st = $('.stall'); new IntersectionObserver(es => st.classList.toggle('lit', es[es.length - 1].intersectionRatio > .5), { threshold: [0, .25, .5, .51, .75, 1] }).observe(st); }
@@ -100,8 +100,8 @@
       bars.innerHTML = `<div class="years" aria-hidden="true">${Array.from({ length: YN }, (_, i) => `<b>${Y0 + i}</b>`).join('')}</div>` + S.roles.map((r, i) => { const a = (r.a - Y0) / YN, b = Math.min(1, (r.b - Y0) / YN); return `<div class="row${r.top ? '' : ' rest'}" data-a="${a}" data-b="${b}" style="--a:${(a * 100).toFixed(2)}%;--w:${((b - a) * 100).toFixed(2)}%;--n:${i}"><button type="button" aria-expanded="false" aria-controls="ro${i}"><span class="lab"><b>${esc(L(r.role))}</b><small>${esc(L(r.org))}</small></span><span class="run" aria-hidden="true"><i></i></span></button><div class="more" id="ro${i}"><div><p class="when">${esc(L(r.when))}</p><p>${esc(L(r.text))}</p>${r.links ? '<p class="lnks">' : ''}${(r.links || []).map(k => `<a class="lnk" href="${k[2]}"${k[2][0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${esc(L(k))}</a>`).join(' ')}${r.links ? '</p>' : ''}</div></div></div>`; }).join('');
       $$('.row', bars).forEach(r => { const b = $('button', r), m = $('.more', r); m.inert = true; b.onclick = () => { const o = b.getAttribute('aria-expanded') !== 'true'; $$('.row.open', bars).forEach(x => { if (x !== r) { x.classList.remove('open'); $('button', x).setAttribute('aria-expanded', false); $('.more', x).inert = true; } }); r.classList.toggle('open', o); b.setAttribute('aria-expanded', o); m.inert = !o; seat(); }; }); seat();
     }; const every = $('#every'), says = () => every.textContent = every.getAttribute('aria-expanded') === 'true' ? T('Show only the five', 'N’afficher que les cinq') : T('Show all seventeen roles', 'Voir les dix-sept rôles'); every.onclick = () => { const o = every.getAttribute('aria-expanded') !== 'true'; every.setAttribute('aria-expanded', o); bars.classList.toggle('all', o); says(); seat(); }; onLang.push(says); onLang.push(drawBars); addEventListener('resize', seat); once(bars, () => bars.classList.add('shown'), '0px 0px -25% 0px');
-    /* the photography team: the lines draw themselves from the top down */
-    { const crew = $('#crew'); once($('.tree', crew), () => crew.classList.add('in'), '0px 0px -22% 0px'); }
+    /* the photography team: a flash for the photo, then the chart opens from the top down */
+    if ($('#crew .flash')) { const crew = $('#crew'); once($('.flash', crew), () => crew.classList.add('in'), '0px 0px -30% 0px'); once($('.roll', crew), () => crew.classList.add('told'), '0px 0px -24% 0px'); }
 
     /* ---------- book ---------- */
     const tome = $('#tome'), vol = $('.vol'); let by = -32, bx = 6, bvy = 0, hold = null, aim = null;
@@ -110,9 +110,9 @@
     const turn = (dt, t) => { if (!hold) { bvy *= .94; by += bvy; const goal = (aim ?? Math.round((by + 32) / 180) * 180 - 32) + (calm ? 0 : Math.sin(t / 1700) * 12 + ($('#tome').getBoundingClientRect().top / innerHeight - .3) * -26); if (Math.abs(bvy) < .4) { by += (goal - by) * (aim === null ? .035 : .055); if (aim !== null && Math.abs(aim - by) < 30) aim = null; bx += (6 - bx) * .03; } } vol.style.transform = `rotateX(${bx}deg) rotateY(${by}deg)`; }; during(tome, turn);
 
     /* ---------- the story: one age at a time, set in silver in living stone ---------- */
-    const climb = $('#climb'), quarry = $('.quarry'), vein = $('.vein'), yo = $('.vein .yo'), chaps = $$('.chap'), ages = $('#ages'), crowd = $('#crowd'), LAST = chaps.length - 1;
-    let years, able = !calm && hero.ok, turnTo = 0, at = 0, seen = -1, wideStory = false, spot = null, dots = 0;
-    /* carve the "1" once, and the seven digits that follow it on a reel */
+    const climb = $('#climb'), quarry = $('.quarry'), vein = $('.vein'), yo = $('.vein .yo'), chaps = $$('.chap'), ages = $('#ages'), LAST = chaps.length - 1;
+    let years, able = !calm && hero.ok, turnTo = 0, at = 0, seen = -1, wideStory = false, spot = null;
+    /* carve the "1" once, and the digits that follow it on a reel */
     const carve = () => {
       if (!years || !years.ok) return; const w = vein.clientWidth, h = vein.clientHeight; if (!w || !h) return;
       const g = document.createElement('canvas').getContext('2d'), size = wideStory ? Math.min(h * (h < 780 ? .56 : .64), w * .305) : Math.min(h * .98, w * .47), font = `400 ${size}px ${DISP}`, ds = chaps.map(c => c.dataset.age[1]); g.font = font;
@@ -123,16 +123,8 @@
       spot = { x: x + one, wd, base, size }; if (calm) years.draw();
     };
     const ease = f => { const k = clamp((f - .3) / .4, 0, 1); return k * k * (3 - 2 * k); }, travel = () => climb.offsetHeight - innerHeight;
-    /* five thousand people, growing outwards from the first one like seeds in a sunflower */
-    const people = 5000, hush = { x: -999, y: -999 };
-    crowd.addEventListener('pointermove', e => { const b = crowd.getBoundingClientRect(); hush.x = e.clientX - b.left; hush.y = e.clientY - b.top; }, { passive: true }); crowd.addEventListener('pointerleave', () => hush.x = -999);
-    const gather = (k, t) => {
-      const d = Math.min(devicePixelRatio || 1, 2), w = crowd.clientWidth, h = crowd.clientHeight; if (!w) return; if (crowd.width !== Math.round(w * d)) { crowd.width = Math.round(w * d); crowd.height = Math.round(h * d); }
-      const g = crowd.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); const R = Math.min(w, h) * .485, n = Math.max(1, Math.round(people * k * k)), r = Math.max(.75, R / 178), cs = getComputedStyle(root), tones = [cs.getPropertyValue('--glow'), '#fdfefd', cs.getPropertyValue('--glow')], spin = t * .00003;
-      for (let c = 0; c < 3; c++) { g.fillStyle = tones[c]; g.globalAlpha = [.92, 1, .58][c]; g.beginPath(); for (let i = c; i < n; i += 3) { const a = i * 2.399963 + spin, q = R * Math.sqrt((i + .5) / people); let x = w / 2 + Math.cos(a) * q, y = h / 2 + Math.sin(a) * q; const dx = x - hush.x, dy = y - hush.y, l = dx * dx + dy * dy; if (l < 7200) { const f = (1 - Math.sqrt(l) / 85) * 20 / (Math.sqrt(l) + 1); x += dx * f; y += dy * f; } const s = r * (i ? 1 : 3.2); g.moveTo(x + s, y); g.arc(x, y, s, 0, 6.2832); } g.fill(); } g.globalAlpha = 1;
-    };
     const place = () => {
-      wideStory = able && innerWidth >= 1000 && innerHeight >= 600; const st = $('#story'); st.classList.toggle('wide', wideStory); st.classList.toggle('band', able && !wideStory); if (!wideStory) chaps.forEach(c => { c.style.cssText = ''; $('.show', c).style.cssText = ''; $('.deed', c).style.cssText = ''; }); carve(); if (able) climbing(.016, 0); else gather(1, 0);
+      wideStory = able && innerWidth >= 1000 && innerHeight >= 600; const st = $('#story'); st.classList.toggle('wide', wideStory); st.classList.toggle('band', able && !wideStory); if (!wideStory) chaps.forEach(c => { c.style.cssText = ''; $('.show', c).style.cssText = ''; $('.deed', c).style.cssText = ''; }); carve(); if (able) climbing(.016, 0);
     };
     const climbing = (dt, t) => {
       if (wideStory) { const p = clamp(-climb.getBoundingClientRect().top / travel(), 0, 1) * (LAST + .5) - .15, i = Math.floor(clamp(p, 0, LAST)); turnTo = Math.min(LAST, i + ease(clamp(p, 0, LAST) - i)); at += (turnTo - at) * (1 - Math.pow(.0006, dt)); }
@@ -141,12 +133,37 @@
       if (spot) { const i = Math.min(LAST - 1, Math.floor(at)), f = at - i, wd = spot.wd[i] + ((spot.wd[i + 1] ?? spot.wd[i]) - spot.wd[i]) * f; yo.style.transform = `translate3d(${(spot.x + wd + spot.size * .07).toFixed(1)}px,${spot.base.toFixed(1)}px,0) translateY(-100%)`; }
       if (wideStory) chaps.forEach((c, i) => { const d = at - i, a = Math.abs(d), on = a < .98; c.style.visibility = on ? 'visible' : 'hidden'; if (!on) return; const s = $('.show', c), q = $('.deed', c); s.style.transform = `translate3d(0,${(-d * 62).toFixed(2)}svh,0) rotate(${(d * -5).toFixed(2)}deg) scale(${(1 - a * .14).toFixed(3)})`; s.style.opacity = clamp(1.5 - a * 1.7, 0, 1).toFixed(3); q.style.transform = `translate3d(0,${(-d * 90).toFixed(1)}px,0)`; q.style.opacity = clamp(1 - a * 2.4, 0, 1).toFixed(3); });
       const now = Math.round(at); if (now !== seen) { seen = now; chaps.forEach((c, i) => c.classList.toggle('on', i === now)); $$('button', ages).forEach((b, i) => b.setAttribute('aria-current', i === now)); }
-      const near = wideStory ? at < .98 : crowd.getBoundingClientRect().bottom > 0 && crowd.getBoundingClientRect().top < innerHeight; if (near) { const b = crowd.getBoundingClientRect(), want = b.top < innerHeight * .72 ? 1 : 0; dots += (want - dots) * (1 - Math.pow(.22, dt)); gather(clamp(dots * 1.02, 0, 1), t); }
     };
     ages.innerHTML = chaps.map(c => `<button type="button">${c.dataset.age}</button>`).join(''); $$('button', ages).forEach((b, i) => { b.onclick = () => scrollTo({ top: climb.getBoundingClientRect().top + scrollY + travel() * (i + .15) / (LAST + .5), behavior: calm ? 'auto' : 'smooth' }); });
     onLang.push(() => $$('button', ages).forEach((b, i) => b.setAttribute('aria-label', T('Age ', 'À ') + chaps[i].dataset.age + T('', ' ans'))));
     chaps.forEach((c, i) => c.addEventListener('focusin', () => { if (wideStory && Math.round(at) !== i) $$('button', ages)[i].click(); }));
     place(); once($('#story'), () => { years = slab($('#ageStone'), { mode: 3, seed: 23, first: [.62, .1, .2], freq: 8.5, sharp: 2 }, quarry); if (!years.ok) { years = null; able = false; return place(); } $('#story').classList.add('lit'); place(); new ResizeObserver(place).observe(vein); addEventListener('resize', place); document.fonts && document.fonts.ready.then(carve); if (!calm) during(climb, climbing, '10px'); }, '1200px');
+    /* ---------- age 14: a tower of websites, fourteen in silver and twenty in stone ---------- */
+    if ($('#tower')) { const tower = $('#tower'), spin = $('.turn', tower), MINE = 14, ALL = 34, STEP = 48, mark = chaps.findIndex(c => c.contains(tower));
+      const r = (x, y, w, h, o = .8) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" opacity="${o}"/>`, ln = (x, y, w, o = .45) => r(x, y, w, 2, o), dot = (x, y, q, o = .8) => `<circle cx="${x}" cy="${y}" r="${q}" opacity="${o}"/>`;
+      const head = r(10, 8, 18, 3) + [104, 120, 136].map(x => ln(x, 8.5, 11)).join('');
+      /* nine page layouts, engraved line by line */
+      const page = [
+        r(10, 28, 58, 6) + r(10, 38, 44, 6) + ln(10, 53, 50) + ln(10, 58, 42) + r(10, 70, 26, 9) + r(86, 22, 64, 66, .3) + dot(118, 50, 15, .75),
+        r(38, 26, 84, 6) + r(52, 36, 56, 6) + r(68, 49, 24, 8, .55) + [10, 60, 110].map(x => r(x, 66, 40, 24, .3) + ln(x + 5, 80, 24)).join(''),
+        [0, 1, 2, 3].map(i => r(10 + i * 36, 22, 32, 32, [.7, .3, .45, .6][i]) + r(10 + i * 36, 58, 32, 32, [.35, .6, .75, .3][i])).join(''),
+        r(10, 20, 140, 70, .24) + dot(118, 42, 11, .9) + `<path d="M10 90 L52 48 L80 76 L98 60 L150 90Z" opacity=".6"/>`,
+        r(10, 22, 90, 7) + r(10, 32, 62, 7) + [0, 1, 2, 3, 4, 5].map(i => ln(10, 50 + i * 7, i === 5 ? 34 : 62) + ln(82, 50 + i * 7, i > 3 ? 0 : 66)).join(''),
+        [0, 1, 2].map(i => r(44 + i * 36, 22, 32, 46, .26) + dot(60 + i * 36, 44, 9, .75) + ln(44 + i * 36, 74, 22) + ln(44 + i * 36, 80, 12, .8)).join('') + [0, 1, 2, 3, 4].map(i => ln(10, 24 + i * 9, 24)).join(''),
+        dot(42, 55, 26, .32) + dot(42, 47, 9, .85) + `<path d="M24 72 a18 15 0 0 1 36 0Z" opacity=".85"/>` + r(84, 34, 58, 6) + ln(84, 48, 62) + ln(84, 54, 56) + ln(84, 60, 60) + r(84, 72, 24, 8, .6),
+        [0, 1, 2].map(i => r(10 + i * 48, 24, 26, 13) + ln(10 + i * 48, 42, 34)).join('') + [18, 27, 23, 35, 31, 42, 38].map((h, i) => r(10 + i * 20.5, 92 - h, 14, h, .3 + i * .09)).join(''),
+        r(38, 24, 84, 6) + [0, 1, 2, 3, 4].map(i => ln(26, 42 + i * 10, 40, .8) + r(70, 43 + i * 10, 48, .8, .4) + ln(124, 42 + i * 10, 11, .8)).join('')
+      ];
+      spin.innerHTML = Array.from({ length: ALL }, (_, i) => `<i class="${i < MINE ? 'mine' : ''}"><svg viewBox="0 0 160 100">${head}${page[i * 4 % 9]}</svg></i>`).join('');
+      const sheets = [...spin.children]; let w = 0, turned = -20, push = 0, held = null, up = calm ? 1 : 0;
+      const size = () => { const W = tower.clientWidth, H = tower.clientHeight; if (!W) return; w = Math.min(W / 3.12, H / 4.08); spin.style.setProperty('--w', w.toFixed(1) + 'px'); set(); };
+      /* silver at the foot, stone above it; each page flies in to its own step */
+      const set = () => sheets.forEach((s, i) => { const k = clamp((up * (ALL + 12) - i) / 12, 0, 1), e = 1 - (1 - k) ** 3, a = i * STEP, y = ((ALL - 1) / 2 - i) / (360 / STEP) * w * .735; s.style.transform = `rotateY(${(a - (1 - e) * 70).toFixed(2)}deg) translate3d(0,${(y + (1 - e) * w * .9).toFixed(1)}px,${(w * 1.44 * (1 + (1 - e) * .9)).toFixed(1)}px)`; s.k = e; });
+      const light = () => { spin.style.transform = `translateZ(${(-w * 1.44).toFixed(1)}px) rotateX(-7deg) rotateY(${turned.toFixed(2)}deg)`; sheets.forEach((s, i) => { const f = (Math.cos((i * STEP + turned) * Math.PI / 180) + 1) / 2; s.style.opacity = (s.k * (.1 + .9 * f ** 1.25)).toFixed(3); }); };
+      tower.addEventListener('pointerdown', e => { held = e.clientX; push = 0; tower.setPointerCapture(e.pointerId); }); tower.addEventListener('pointermove', e => { if (held === null) return; push = (e.clientX - held) * .42; turned += push; held = e.clientX; }); ['pointerup', 'pointercancel'].forEach(k => tower.addEventListener(k, () => held = null));
+      let far = 0; const turnTower = dt => { const d = wideStory ? at - mark : 0; if (wideStory && Math.abs(d) > .97) { if (up) { up = 0; set(); } return; } if (!w) size(); if (up < 1 && (wideStory ? Math.abs(d) < .62 : tower.getBoundingClientRect().top < innerHeight * .8)) { up = Math.min(1, up + dt / 2.6); set(); } if (held === null) { push *= .95; turned += push + dt * 11; } turned += (d - far) * -46; far = d; light(); };
+      new ResizeObserver(() => { size(); light(); }).observe(tower); if (!calm) during(tower, turnTower); }
+
     const box = $('#box'); $$('button.ph').forEach(b => { b.setAttribute('aria-label', 'Open full size: ' + $('img', b).alt); b.onclick = () => { const i = $('img', box); i.src = b.dataset.full; i.alt = $('img', b).alt; const pan = b.matches('.chart'); box.classList.toggle('pan', pan); box.showModal(); if (pan) { const mid = () => box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; mid(); i.decode().then(mid, mid); } }; }); box.onclick = () => box.close();
 
     /* ---------- globe: a plane that never stops flying from flag to flag ---------- */
